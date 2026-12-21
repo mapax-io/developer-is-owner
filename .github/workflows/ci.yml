@@ -20,6 +20,11 @@ jobs:
           python-version: "3.12"
       - run: pip install pytest
       - run: pytest -q tools/tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prompt builder tests
+        run: node --test assets/tests/prompt.test.mjs
       - name: DIO checks on this repo
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then

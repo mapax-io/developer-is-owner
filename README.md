@@ -11,6 +11,15 @@ DIO is project-agnostic. The same pipeline, numbering, history and change-contro
 - **Nothing changes silently.** Every change is one numbered commit plus one numbered history entry. Changes to approved work go through a change request.
 - **Assurance, not "AI toy".** Controls drawn from ISO/IEC 27001:2022 Annex A and SOC 2, checked against OWASP ASVS and NIST SSDF, with an evidence pack per release.
 
+## Website
+
+The repo is also a static site: open `index.html` through any static host (it deploys to Vercel from `main` with no build step, see `vercel.json`). It has:
+
+- **Handbook, profiles and templates**, rendered from the Markdown files in this repo, so the site never drifts from them.
+- **Prompt builder:** enter a project name, project type, stack and rules, and copy a ready prompt for your AI assistant, built from `templates/project-instructions.md` and `profiles/README.md`.
+
+To preview locally: `python3 -m http.server` in the repo root, then open http://localhost:8000.
+
 ## What is in this repo
 
 | Path | What it is |
@@ -21,6 +30,7 @@ DIO is project-agnostic. The same pipeline, numbering, history and change-contro
 | [templates/docs/](templates/docs/) | The `docs/` folder every DIO project starts with, each file pre-formatted |
 | [templates/.github/](templates/.github/) | Pull request template and a CI workflow that enforces DIO rules and runs security scans |
 | [tools/dio_check.py](tools/dio_check.py) | Checker for commit message format, commit numbering and `docs/HISTORY.md` entries |
+| [index.html](index.html), [assets/](assets/), [vercel.json](vercel.json) | The website and prompt builder; `assets/prompt.js` builds the prompt, `assets/vendor/` holds pinned copies of marked and DOMPurify |
 | [HISTORY.md](HISTORY.md) | This repo's own update history, kept by DIO's rules |
 
 ## Adopt DIO in a project

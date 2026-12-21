@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Developer is Owner</title>
+  <meta name="description" content="Developer is Owner: a design-first, test-first, traceable SDLC for building with AI, and a prompt builder for any project.">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/handbook">Developer is Owner</a>
+    <nav>
+      <a href="#/handbook" data-nav="handbook">Handbook</a>
+      <a href="#/profiles" data-nav="profiles">Profiles</a>
+      <a href="#/templates" data-nav="templates">Templates</a>
+      <a href="#/prompt" data-nav="prompt" class="cta">Prompt builder</a>
+      <a href="https://github.com/mapax-io/developer-is-owner" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside id="toc" aria-label="On this page"></aside>
+    <main id="content" tabindex="-1"><p class="muted">Loading…</p></main>
+  </div>
+
+  <template id="prompt-view">
+    <h1>Prompt builder</h1>
+    <p class="lead">Fill in your project and copy the result into your AI assistant's instructions: a Claude project's instructions, a <code>CLAUDE.md</code> or <code>AGENTS.md</code> at the repo root, or your editor's rules.</p>
+    <form id="prompt-form" class="form">
+      <label>Project name
+        <input name="name" placeholder="HearSeek 2.0" required>
+      </label>
+      <fieldset>
+        <legend>Project type (pick one or more)</legend>
+        <label class="check"><input type="checkbox" name="profile" value="Software" checked> Software</label>
+        <label class="check"><input type="checkbox" name="profile" value="DevOps"> DevOps / infrastructure</label>
+        <label class="check"><input type="checkbox" name="profile" value="Data-ML"> Data / ML</label>
+      </fieldset>
+      <label>Stack
+        <textarea name="stack" rows="3" placeholder="FastAPI, Postgres (Supabase), Qdrant, React / Next.js, Docker Compose"></textarea>
+      </label>
+      <label>Extra project rules <span class="muted">(optional, one per line)</span>
+        <textarea name="rules" rows="3" placeholder="Prefer tools the previous version already used"></textarea>
+      </label>
+      <div class="row">
+        <label>OWASP ASVS level
+          <select name="asvs">
+            <option value="1">1: basic</option>
+            <option value="2" selected>2: most applications</option>
+            <option value="3">3: high assurance</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" name="security" checked> Include security and assurance controls</label>
+      </div>
+    </form>
+    <div class="output-head">
+      <h2>Your prompt</h2>
+      <div class="actions">
+        <button type="button" id="copy">Copy</button>
+        <button type="button" id="download" class="secondary">Download .md</button>
+      </div>
+    </div>
+    <pre id="prompt-out" class="prompt" aria-live="polite"></pre>
+    <p class="muted">Check it took effect: in a new session, ask the assistant to list the phases and gates before it does any work.</p>
+  </template>
+
+  <script src="/assets/vendor/marked-12.0.2.min.js"></script>
+  <script src="/assets/vendor/purify-3.5.2.min.js"></script>
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>
