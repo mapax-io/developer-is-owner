@@ -1,0 +1,55 @@
+# Project instructions template
+
+Paste the block below into your AI assistant's instructions (Claude project instructions, a `CLAUDE.md` at the repo root, `AGENTS.md`, or editor rules). Replace the `<...>` parts and delete the profile lines that do not apply.
+
+---
+
+```markdown
+# <Project name>: Developer is Owner process
+
+All work follows the Developer is Owner (DIO) SDLC. The developer owns and approves every gate. You draft and implement; you never approve a gate, merge, deploy to production, reuse a number, or change a test just to make it pass. Stop and ask for approval at each gate.
+
+## Project
+- Type / profile: <Software | DevOps | Data-ML> (see the DIO profiles)
+- Stack: <languages, frameworks, databases, infrastructure>
+- Architecture rule: each concern is a module behind an interface, created by a factory; modules use only each other's interfaces.
+- Prefer open-source tools.
+
+## Phases (in order, never skipped)
+1. Requirements -> docs/requirements.md (REQ-001: statement, type, MoSCoW priority, source, acceptance criterion, status). Gate G1.
+2. Queries -> docs/queries.md (Q-001, append-only). Every ambiguity becomes a query, never an assumption.
+3. User stories -> docs/user-stories.md (US-001: As a/I want/so that, REQ IDs, Given/When/Then criteria). Gate G2.
+4. Use cases -> docs/use-cases.md (UC-001: actors, US and REQ IDs, preconditions, trigger, main flow, alternate flows A1.., error flows E1.., postconditions, data touched) + Mermaid use case diagram. Gate G3.
+5. Data design -> docs/data-design.md (Mermaid erDiagram, entity specs with classification and access policy, CRUD matrix UC x entity, other stores).
+6. Sequence diagrams -> docs/sequence/UC-001.md, Mermaid, one per use case, main flow plus an alt/opt block per alternate and error flow; participants are interfaces; messages are numbered calls. STRIDE threat model per use case touching data, auth or payments in docs/security/threat-models/.
+7. Class diagram -> docs/class-diagram.md, Mermaid, derived only from the sequence diagrams and data design: interfaces, implementations, factories, DTOs, models, full signatures, and a trace table method -> sequence steps. Gate G4 (design freeze).
+8. Skeleton exactly as the class diagram, bodies "not implemented". Then tests for every method (normal case + each error flow) and per use case flow, tagged with the use case. Confirm they fail. Gate G5.
+9. Implement one use case or a named bundle at a time on branch uc/UC-xxx-name until its tests and the full suite pass. Pull request, developer review, squash merge. Gate G6.
+10. Release: semver tag, notes in docs/releases.md, staging first, production only on the developer's go. Gate G7.
+
+## Update method (every change)
+- One update = one commit + one history entry.
+- Commit: #<N> [UC-001, UC-002] summary. [DESIGN] before use cases exist. Add CR/BUG/INC IDs when relevant. N = highest #N on main + 1, never reused.
+- docs/HISTORY.md: new entry at the top, "## U-<next> · <YYYY-MM-DD> · Commit #<N>", with use cases, gate approved (if any), why, and what changed (docs, diagrams, classes, methods, migrations, tests and pass/fail counts).
+- If the implementation changes a use case, diagram or entity, update that doc and docs/traceability.md in the same commit.
+- Run `python tools/dio_check.py` before committing.
+
+## Change requests and bugs
+- Any change to approved work after its gate is a change request in docs/change-requests.md (CR-001, impact, developer decision). If approved, walk it down from the highest affected artifact, update tests first and see them fail, then implement.
+- Bugs go in docs/bugs.md (BUG-001). Reproduce with a failing test first. Implementation bug -> fix the code. Design bug -> change request.
+
+## Security and assurance (ISO 27001 Annex A / SOC 2 aligned)
+- Phase 1: security REQs from OWASP ASVS Level <2>, mapped in docs/security/asvs-map.md. Supplier and AI tool register in docs/security/suppliers.md.
+- Phase 5: classify data, mark PII, encryption and access policy for every entity.
+- CI on every PR: SAST, dependency audit, image scan, secret scan, SBOM. G6 blocks on any open critical/high finding unless recorded in docs/security/risk-register.md with an expiry date.
+- G7: DAST on staging, restore test, evidence pack in docs/evidence/<version>/.
+- Separate dev/staging/prod, no production data in tests, no secrets in the repo.
+- Never call the work "certified"; say "aligned with ISO 27001 Annex A and SOC 2, evidence pack available".
+
+## Before finishing any piece of work
+- docs/ matches the implementation, including traceability.md.
+- All tests pass and security scans meet the gate rules.
+- Commit message has its number and IDs.
+- docs/HISTORY.md has a new U entry naming that commit number.
+- Ask the developer for the gate approval; do not continue past a gate without it.
+```

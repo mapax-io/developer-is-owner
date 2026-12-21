@@ -1,0 +1,28 @@
+# Profile: Data and ML
+
+Use for data pipelines, analytics, and model training and serving.
+
+## Artifacts
+
+- **Requirements:** freshness, completeness and accuracy targets, model quality thresholds, fairness and privacy constraints, cost.
+- **Use cases:** pipeline runs and their consumers. Examples: UC-001 Ingest daily events, UC-002 Rebuild features, UC-003 Train and evaluate model, UC-004 Promote model, UC-005 Serve prediction. Error flows cover late data, schema drift, quality failures, metric regressions.
+- **Data design:** source and target schemas, datasets and their owners, lineage, PII columns and how they are masked, retention.
+- **Sequence diagrams:** participants are sources, orchestrator (Airflow, Dagster, Temporal, Prefect), transforms, stores, model registry, serving layer.
+- **Class diagram → stage diagram:** each pipeline stage or model component with typed inputs, outputs and parameters.
+
+## Skeleton
+
+Stages with signatures and schema contracts, bodies raising "not implemented".
+
+## Tests
+
+| Level | Tool examples |
+| --- | --- |
+| Unit | pytest on transforms |
+| Schema and quality | Great Expectations, Soda, dbt tests, pandera |
+| Model | evaluation thresholds from the requirements; a regression vs the current model blocks G6 |
+| Use case | an end-to-end run on a small fixture dataset |
+
+## Release
+
+A dataset version or a model version promoted in the registry; the evidence pack adds the evaluation report and the data used.

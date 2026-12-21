@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - run: pytest -q tools/tests
+      - name: DIO checks on this repo
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git checkout -q "${{ github.event.pull_request.head.sha }}"
+            python tools/dio_check.py --base "origin/${{ github.base_ref }}"
+          else
+            python tools/dio_check.py
+          fi

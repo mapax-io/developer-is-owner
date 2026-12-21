@@ -1,0 +1,67 @@
+# Developer is Owner checks. Copy to .github/workflows/ in your project.
+# Adjust the "tests" job to your stack; keep the dio and security jobs.
+name: DIO checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dio:
+    name: Numbering and history
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check commit number, message and HISTORY entry
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git checkout -q "${{ github.event.pull_request.head.sha }}"
+            python tools/dio_check.py --base "origin/${{ github.base_ref }}"
+          else
+            python tools/dio_check.py
+          fi
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Replace with your stack, e.g.:
+      # - uses: actions/setup-python@v5
+      #   with: { python-version: "3.12" }
+      # - run: pip install -r requirements.txt && pytest
+      - run: echo "Add your test commands here" && exit 1
+
+  security:
+    name: Security scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: SAST (Semgrep)
+        run: pipx run semgrep scan --config auto --error --severity ERROR
+      - name: Dependency and misconfiguration scan (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+      - name: SBOM (Syft)
+        uses: anchore/sbom-action@v0
+        with:
+          format: spdx-json
+          artifact-name: sbom.spdx.json
