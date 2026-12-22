@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" font-family="'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Sans MS', 'Comic Neue', cursive, sans-serif" fill="#2b2b33">
+<title>UC-000: what this shows</title>
+<desc>The same in one or two sentences, for people who cannot see the drawing.</desc>
+<rect width="1200" height="800" fill="#fffdf7"/>
+<text x="60" y="70" font-size="38" font-weight="700">UC-000: use case name</text>
+<path d="M60 88Q330 84 600 87" stroke="#d9601a" stroke-width="4" fill="none" stroke-linecap="round"/>
+<g fill="none" stroke="#2b2b33" stroke-width="2.5">
+<path d="M61 130Q200 126 339 131Q342 300 340 469Q200 472 60 470Q58 300 61 130Z"/>
+<path d="M381 131Q600 127 819 130Q822 300 820 470Q600 473 380 469Q378 300 381 131Z"/>
+<path d="M861 130Q1000 127 1139 131Q1142 300 1140 470Q1000 472 860 469Q858 300 861 130Z"/>
+<path d="M61 510Q600 505 1139 511Q1142 620 1140 739Q600 743 60 740Q58 620 61 510Z"/>
+</g>
+<g font-size="22" font-weight="700">
+<text x="80" y="165">Who wants what</text>
+<text x="400" y="165">Main steps</text>
+<text x="880" y="165">What is stored</text>
+<text x="80" y="545">What can go wrong, and what happens then</text>
+</g>
+</svg>

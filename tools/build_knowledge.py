@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate spec/knowledge.json: the website's search text, mind map and flashcards for DIO itself.
+"""Generate spec/knowledge.json: the website's search text, mind map, flashcards and sketchnotes for DIO itself.
 
     python tools/build_knowledge.py           # write spec/knowledge.json
     python tools/build_knowledge.py --check   # fail if it is out of date
@@ -14,12 +14,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 
 import dio_knowledge as dk
 
+slugify = dk.slugify
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path("spec/knowledge.json")
 ROUTES = {
@@ -28,11 +28,6 @@ ROUTES = {
     "spec/steps.md": "#/steps",
     "profiles/README.md": "#/profiles",
 }
-
-
-def slugify(text: str) -> str:
-    """The same anchor as slugify() in assets/prompt.js."""
-    return re.sub(r"\s+", "-", re.sub(r"[^A-Za-z0-9_\s-]", "", text.lower()).strip())
 
 
 def route(path: str) -> str:
@@ -99,7 +94,7 @@ METHODS = (
     ("update", "Update method", "Update method (every change)"),
     ("change_request", "Change request method", "Change request method"),
     ("bug", "Bug method", "Bug method"),
-    ("knowledge", "Project knowledge", "Project knowledge (search, impact, gaps, mind map, flashcards)"),
+    ("knowledge", "Project knowledge", "Project knowledge (search, impact, gaps, mind map, flashcards, sketchnotes)"),
 )
 
 
@@ -138,9 +133,20 @@ def flashcards(spec: dict) -> list[dict]:
     return cards
 
 
+def sketchnotes(root: Path) -> list[dict]:
+    """Only drawings the developer approved and whose sources have not changed since."""
+    found = []
+    for path in sorted((root / "sketchnotes").glob("*.svg")):
+        file = path.relative_to(root).as_posix()
+        if dk.sketchnote_problem(root, file) is None:
+            title, text, *_words = dk.drawing_text(path.read_text(encoding="utf-8")).splitlines()
+            found.append({"file": file, "title": title, "text": text})
+    return found
+
+
 def collect(root: Path = ROOT) -> dict:
     spec = json.loads((root / "spec" / "dio.json").read_text(encoding="utf-8"))
-    return {"map": mind_map(spec), "cards": flashcards(spec), "sections": search_sections(root)}
+    return {"map": mind_map(spec), "cards": flashcards(spec), "sketchnotes": sketchnotes(root), "sections": search_sections(root)}
 
 
 def render(data: dict) -> str:
@@ -149,7 +155,7 @@ def render(data: dict) -> str:
         return ",\n".join(json.dumps(i, ensure_ascii=False) for i in items)
 
     tree = json.dumps(data["map"], ensure_ascii=False, indent=1)
-    return f'{{"generated": "by tools/build_knowledge.py; do not edit",\n"map": {tree},\n"cards": [\n{lines(data["cards"])}\n],\n"sections": [\n{lines(data["sections"])}\n]}}\n'
+    return f'{{"generated": "by tools/build_knowledge.py; do not edit",\n"map": {tree},\n"cards": [\n{lines(data["cards"])}\n],\n"sketchnotes": [\n{lines(data["sketchnotes"])}\n],\n"sections": [\n{lines(data["sections"])}\n]}}\n'
 
 
 def main(argv: list[str] | None = None) -> int:

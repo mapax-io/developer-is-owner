@@ -25,9 +25,10 @@ The question is always: what does this mean for a project that already follows D
 
 ## v1.1.0 · 2026-12-22
 
-**Updates:** U-011.
+**Updates:** U-011 to U-012.
 
-- The website has an Explore page: search across all pages, a mind map and flashcards for DIO itself.
+- The website has an Explore page: search across all pages, a mind map, flashcards and a sketchnote of DIO itself.
+- Projects can keep one-page sketchnotes of their use cases, approved by the developer and marked when they are out of date.
 
 A project that follows v1.0.0 can move to v1.1.0 without changing anything.
 

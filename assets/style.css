@@ -124,3 +124,6 @@ main.wide { max-width: none; }
 .node > * { padding: 5px 10px; overflow-wrap: anywhere; min-width: 0; }
 .node.root { border: 2px solid var(--accent); font-weight: 600; }
 .explore .node .toggle { flex: none; padding: 5px 10px; border-left: 1px solid var(--line); border-radius: 0; background: var(--code-bg); color: var(--ink); }
+.sketchnote { margin: 0; }
+.sketchnote img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.sketchnote figcaption { margin-top: 8px; font-size: 0.92rem; }

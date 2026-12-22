@@ -20,6 +20,7 @@ const TEMPLATES = [
   ["templates/docs/change-requests.md", "change-requests.md", "CR-xxx"],
   ["templates/docs/bugs.md", "bugs.md", "BUG-xxx"],
   ["templates/docs/releases.md", "releases.md", "Release notes"],
+  ["templates/docs/sketchnotes/README.md", "Sketchnotes", "Optional one-page drawings, approved by the developer"],
   ["templates/docs/security/asvs-map.md", "ASVS map", "Security requirements"],
   ["templates/docs/security/threat-models/UC-000-template.md", "Threat model", "STRIDE per use case"],
   ["templates/docs/security/risk-register.md", "Risk register", "Risks with likelihood, impact and treatment"],
@@ -184,7 +185,7 @@ async function showPrompt() {
 const HOME_CARDS = `<div class="cards">
   <a class="card" href="#/handbook"><strong>Read the handbook</strong><span>Principles, gates, phases, update and change request methods, security controls</span></a>
   <a class="card" href="#/prompt"><strong>Build a prompt</strong><span>Instructions for your AI assistant, filled in for your project</span></a>
-  <a class="card" href="#/explore"><strong>Explore</strong><span>Search everything, see how DIO connects on a mind map, or learn it with flashcards</span></a>
+  <a class="card" href="#/explore"><strong>Explore</strong><span>Search everything, see how DIO connects on a mind map, learn it with flashcards, or see it on one page</span></a>
   <a class="card" href="#/steps"><strong>Steps for AI models</strong><span>Every phase with its inputs, outputs, exit checks and the standards that apply; also as spec/dio.json and llms.txt</span></a>
   <a class="card" href="#/standards"><strong>Standards</strong><span>ISO 27001, SOC 2, OWASP, NIST SSDF, SLSA and more, mapped to gates</span></a>
   <a class="card" href="#/profiles"><strong>Profiles</strong><span>Software, DevOps / infrastructure, data / ML</span></a>
@@ -233,7 +234,7 @@ async function route() {
   const [routePart, anchor] = location.hash.replace(/^#\/?/, "").split("::");
   const [section, ...rest] = routePart.split("/");
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === section));
-  content.classList.toggle("wide", section === "explore" && rest[0] === "map");
+  content.classList.toggle("wide", section === "explore" && ["map", "sketchnote"].includes(rest[0]));
   try {
     if (section === "handbook") await showMarkdown("SDLC.md");
     else if (section === "profiles") await showMarkdown(rest.length ? `profiles/${rest.join("/")}.md` : "profiles/README.md");

@@ -1,6 +1,6 @@
 # Developer is Owner: SDLC handbook
 
-**Version:** v1.1.0 · U-011 · 2026-12-22
+**Version:** v1.1.0 · U-012 · 2026-12-22
 
 The first number is the release, the U-number is the exact update. [RELEASES.md](RELEASES.md) says what each release contains and when the number goes up. A project names the DIO version it follows in its assistant instructions. It moves to a newer one by the update method (§13), and through a change request (§14) when the major number goes up.
 
@@ -361,6 +361,7 @@ docs/
   change-requests.md    CR-xxx
   bugs.md               BUG-xxx
   releases.md           release notes
+  sketchnotes/UC-xxx.svg  optional one-page drawings, approved by the developer (§18)
   HISTORY.md            U-xxx, newest first
   security/             asvs-map, threat-models/, risk-register, suppliers, incidents, compliance-matrix
   evidence/<version>/   evidence pack per release
@@ -386,6 +387,7 @@ Everything in a DIO project is already connected by its IDs, tables and commit m
 | `gaps` | What is missing or does not match? | Before asking for a gate, in the finish checks and in CI |
 | `map [item]` | How does this hang together, from requirement to use case, step, method, test and commit? | When joining a project, or before reviewing a gate |
 | `cards` | What do the approved documents say? Questions and answers, `--csv` for apps such as Anki | To learn a project or refresh it before a review |
+| `sketchnote` | Which one-page drawings are there, and are they approved and up to date? | After drawing one, and when a document it shows has changed |
 | `view` | All of the above as one offline page, `.dio/knowledge.html` | When you would rather click than type commands |
 | `build` | How many items of each kind are there? | When another tool wants to read the database |
 
@@ -395,6 +397,15 @@ Everything in a DIO project is already connected by its IDs, tables and commit m
 - **The tool does not guess.** A table row it cannot read, or a test name that fits two methods, is reported as a gap with its file and line.
 - **An impact list is a start, not the analysis.** It shows recorded links only; the AI and the developer add what the links cannot show.
 - **Mind maps and flashcards repeat approved facts.** They are generated, never written by the AI, so they need no approval of their own. A card whose fact has changed is asked again.
+- **Sketchnotes are drawn, so they are approved.** See below.
 - **Confidentiality.** The database copies the documents, including risks and threat models; the offline page leaves out `docs/security/` unless `--include-security` is given. Handle both like the repository and never publish them.
 
 Links come from the "Covers" and "Data touched" lines, the CRUD matrix, sequence diagram messages, the extracted classes, extracted relations and method trace tables, the traceability matrix, and the commit IDs with their `Fills:`, `Changes:` and `Passes:` lines.
+
+**Sketchnotes** (`docs/sketchnotes/UC-xxx.svg`) are one-page drawings of a use case, for people who would rather look than read. They are optional.
+
+1. The AI draws one when the developer asks, showing only what the approved documents say, and records what it was drawn from with `sketchnote <file> --from <documents>`.
+2. The developer checks it against the documents and approves it in writing. Only then does the AI record it with `sketchnote <file> --approved-by <developer>`. The approval goes in that update's history entry.
+3. The drawing keeps a fingerprint of its sources and of itself. When a source changes, or the drawing is edited, it is a gap until it is redrawn or checked, recorded again and approved again.
+
+A sketchnote is never evidence and never a source for design: when it and a document differ, the document is right.

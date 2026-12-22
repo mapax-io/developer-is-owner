@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Developer is Owner (DIO) project knowledge: search, impact, gaps, mind map and flashcards.
+"""Developer is Owner (DIO) project knowledge: search, impact, gaps, mind map, flashcards and sketchnotes.
 
 Reads the approved Markdown documents and the commit messages, and builds one
 SQLite file, ``.dio/knowledge.db``, holding every item, the links between items
@@ -13,6 +13,9 @@ Usage:
     python tools/dio_knowledge.py gaps                  # what is missing; --strict fails if anything is
     python tools/dio_knowledge.py map UC-004            # mind map of one item, or of the project without one
     python tools/dio_knowledge.py cards --csv           # flashcards, for apps such as Anki
+    python tools/dio_knowledge.py sketchnote            # state of every sketchnote in docs/sketchnotes/
+    python tools/dio_knowledge.py sketchnote FILE --from docs/use-cases.md#UC-004 docs/sequence/UC-004.md
+    python tools/dio_knowledge.py sketchnote FILE --approved-by NAME   # only after the developer approved it
     python tools/dio_knowledge.py view                  # all of it as one offline page, .dio/knowledge.html
 
 An item is an ID (REQ-001, UC-004, #27), a class, a method (ISearchService.search),
@@ -23,6 +26,7 @@ and, for view, dio_view.html beside it, and nothing outside Python's standard li
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import hashlib
 import html
@@ -31,7 +35,9 @@ import re
 import sqlite3
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
+from datetime import date
 from pathlib import Path
 
 import dio_check as dc
@@ -48,7 +54,7 @@ NUMBERED_RE = re.compile(r"^\d+\. ")
 TEST_RE = re.compile(r"^test_(.+?)__")
 
 KINDS = {"REQ": "requirement", "US": "story", "UC": "use case", "Q": "query", "CR": "change request", "BUG": "bug", "INC": "incident"}
-KIND_ORDER = ("requirement", "story", "use case", "entity", "class", "method", "test", "change request", "bug", "incident", "commit")
+KIND_ORDER = ("requirement", "story", "use case", "sketchnote", "entity", "class", "method", "test", "change request", "bug", "incident", "commit")
 CLASS_LINKS = ("uses", "depends on", "realizes", "creates", "inherits")
 
 SCHEMA = """
@@ -56,6 +62,7 @@ CREATE TABLE item (id TEXT PRIMARY KEY, kind TEXT, title TEXT, file TEXT, line I
 CREATE TABLE link (src TEXT, rel TEXT, dst TEXT, file TEXT, line INTEGER, UNIQUE (src, rel, dst));
 CREATE INDEX link_dst ON link (dst, rel);
 CREATE TABLE card (id TEXT PRIMARY KEY, deck TEXT, question TEXT, answer TEXT, item TEXT, file TEXT, line INTEGER);
+CREATE TABLE about (name TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE problem (message TEXT, file TEXT, line INTEGER);
 CREATE VIRTUAL TABLE section USING fts5 (heading, body, file UNINDEXED, line UNINDEXED, tokenize = 'porter unicode61');
 """
@@ -143,6 +150,116 @@ def logical_lines(lines: list[str], start: int) -> list[tuple[int, str]]:
             joined[-1] = (joined[-1][0], f"{joined[-1][1]} {text}")
         open_line = bool(text) and not fenced and text[0] not in "|#`"
     return joined
+
+
+def slugify(text: str) -> str:
+    """A heading's anchor on the DIO website, the same as slugify() in assets/prompt.js."""
+    return re.sub(r"\s+", "-", re.sub(r"[^A-Za-z0-9_\s-]", "", text.lower()).strip())
+
+
+# --- sketchnotes -------------------------------------------------------------
+
+SKETCH_RE = re.compile(r"(?:docs/)?sketchnotes/(?!UC-000)[^/]+\.svg")
+RECORD_RE = re.compile(r"\n?<metadata id=\"dio\">(.*?)</metadata>", re.S)
+
+
+def fingerprint(text: str) -> str:
+    return hashlib.sha256(" ".join(text.split()).encode()).hexdigest()[:16]
+
+
+def source_text(repo: Path, source: str) -> str | None:
+    """Text of a file, or of the section 'file#UC-004' or 'file#heading-anchor'; None when it does not exist."""
+    file, _, anchor = source.partition("#")
+    if not (repo / file).is_file():
+        return None
+    text = (repo / file).read_text(encoding="utf-8", errors="replace")
+    if not anchor:
+        return text
+    for _line, heading, lines in sections(text):
+        match = ID_HEADING_RE.match(heading)
+        if (match and match[1] == anchor) or (heading and slugify(heading.lstrip("#")) == anchor):
+            return "\n".join(lines)
+    return None
+
+
+def read_record(svg: str) -> tuple[list[tuple[str, str]], str]:
+    """Return ([(source, fingerprint)], approval) from the drawing's <metadata id="dio">."""
+    match = RECORD_RE.search(svg)
+    lines = html.unescape(match[1]).splitlines() if match else []
+    pairs = [line.strip().partition(": ") for line in lines]
+    sources = [tuple(value.rsplit(" ", 1)) for key, _, value in pairs if key == "source" and " " in value]
+    return sources, next((value for key, _, value in pairs if key == "approved"), "")
+
+
+def write_record(path: Path, sources: list[tuple[str, str]], approval: str) -> None:
+    svg = RECORD_RE.sub("", path.read_text(encoding="utf-8"))
+    lines = [f"source: {source} {mark}" for source, mark in sources] + [f"approved: {approval}"]
+    record = '\n<metadata id="dio">\n' + html.escape("\n".join(lines), quote=False) + "\n</metadata>"
+    path.write_text(re.sub(r"<svg\b[^>]*>", lambda m: m[0] + record, svg, count=1), encoding="utf-8")
+
+
+def drawing_text(svg: str) -> str:
+    """The words in a drawing. Raises KnowledgeError when it is broken or could run or load something."""
+    if "<!DOCTYPE" in svg or "<!ENTITY" in svg:
+        raise KnowledgeError("cannot be used: it has a DOCTYPE")
+    try:
+        root = ET.fromstring(svg)
+    except ET.ParseError as exc:
+        raise KnowledgeError(f"cannot be used: it is not valid SVG ({exc})") from exc
+    words = []
+    for element in root.iter():
+        tag = str(element.tag).rpartition("}")[2]
+        if tag in ("script", "foreignObject"):
+            raise KnowledgeError(f"cannot be used: it contains <{tag}>")
+        for name, value in element.attrib.items():
+            name = name.rpartition("}")[2].lower()
+            if name.startswith("on") or (name == "href" and not value.startswith(("#", "data:image/"))):
+                raise KnowledgeError(f"cannot be used: it runs or loads something ({name})")
+        if tag in ("title", "desc", "text", "tspan"):
+            words.extend(part.strip() for part in (element.text, element.tail if tag == "tspan" else "") if part and part.strip())
+    return "\n".join(words)
+
+
+def sketchnote_problem(repo: Path, file: str) -> str | None:
+    """Why this sketchnote does not count yet, or None when it is approved and up to date."""
+    svg = (repo / file).read_text(encoding="utf-8", errors="replace")
+    try:
+        drawing_text(svg)
+    except KnowledgeError as exc:
+        return str(exc)
+    sources, approval = read_record(svg)
+    if not sources:
+        return "does not say what it was drawn from"
+    for source, mark in sources:
+        text = source_text(repo, source)
+        if text is None:
+            return f"is out of date: {source} no longer exists"
+        if fingerprint(text) != mark:
+            return f"is out of date: {source} has changed"
+    if not approval or approval == "no":
+        return "is waiting for the developer's approval"
+    if approval.rpartition(" ")[2] != fingerprint(RECORD_RE.sub("", svg)):
+        return "was changed after it was approved"
+    return None
+
+
+def record_sources(repo: Path, file: str, sources: list[str]) -> None:
+    marks = []
+    for source in sources:
+        text = source_text(repo, source)
+        if text is None:
+            raise KnowledgeError(f"no such source: {source}")
+        marks.append((source, fingerprint(text)))
+    write_record(repo / file, marks, "no")
+
+
+def record_approval(repo: Path, file: str, name: str) -> None:
+    problem = sketchnote_problem(repo, file)
+    if problem and "waiting" not in problem and "after it was approved" not in problem:
+        raise KnowledgeError(f"{file} {problem}")
+    svg = (repo / file).read_text(encoding="utf-8")
+    mark = fingerprint(RECORD_RE.sub("", svg))
+    write_record(repo / file, read_record(svg)[0], f"{date.today()} by {' '.join(name.split())}, drawing {mark}")
 
 
 class Builder:
@@ -338,6 +455,23 @@ class Builder:
             self.item(f"U-{entry.update:03d}", "update", entry.date, entry.line)
             self.link(f"U-{entry.update:03d}", "records", f"#{entry.commit}", entry.line)
 
+    def sketchnote(self) -> None:
+        svg = (self.repo / self.file).read_text(encoding="utf-8", errors="replace")
+        name = self.file.rpartition("/")[2]
+        if problem := sketchnote_problem(self.repo, self.file):
+            self.problem(f"sketchnote {name} {problem}", 0)
+        try:
+            words = drawing_text(svg)
+        except KnowledgeError:
+            return
+        title = words.partition("\n")[0]
+        self.db.execute("INSERT INTO section VALUES (?, ?, ?, 0)", (f"Sketchnote: {title or name}", words, self.file))
+        self.item(self.file, "sketchnote", title, 0)
+        for source, _mark in read_record(svg)[0]:
+            self.link(self.file, "drawn from", source, 0)
+            for id_ in ID_RE.findall(source):
+                self.link(self.file, "draws", id_, 0)
+
     def commits(self) -> None:
         self.file = "git"
         for message in read_commits(self.repo):
@@ -387,7 +521,7 @@ class Builder:
                 self.link(test, "tests", found[0], line)
 
     def run(self) -> None:
-        for path in markdown_files(self.repo):
+        for path in tracked_files(self.repo, ".md"):
             self.file = path
             text = (self.repo / path).read_text(encoding="utf-8", errors="replace")
             for line, heading, lines in sections(text):
@@ -409,6 +543,9 @@ class Builder:
                 self.traceability(text)
             elif path in ("docs/HISTORY.md", "HISTORY.md"):
                 self.history(text)
+        for self.file in tracked_files(self.repo, ".svg"):
+            if SKETCH_RE.fullmatch(self.file):
+                self.sketchnote()
         self.commits()
         self.tests()
 
@@ -419,13 +556,13 @@ def _git(repo: Path, *args: str) -> str | None:
     return result.stdout if result.returncode == 0 else None
 
 
-def markdown_files(repo: Path) -> list[str]:
+def tracked_files(repo: Path, ending: str) -> list[str]:
     listed = _git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     if listed is None:
-        paths = [p.relative_to(repo) for p in repo.rglob("*.md")]
+        paths = [p.relative_to(repo) for p in repo.rglob("*" + ending)]
         files = [p.as_posix() for p in paths if not any(part.startswith(".") or part == "node_modules" for part in p.parts)]
     else:
-        files = [f for f in listed.split("\0") if f.endswith(".md")]
+        files = [f for f in listed.split("\0") if f.endswith(ending)]
     return sorted({f for f in files if (repo / f).is_file()})
 
 
@@ -447,6 +584,7 @@ def build(repo: Path) -> sqlite3.Connection:
         db.executescript(SCHEMA)
     except sqlite3.OperationalError as exc:
         raise KnowledgeError(f"this Python's SQLite has no full-text search ({exc})") from exc
+    db.execute("INSERT INTO about VALUES ('folder', ?)", (str(folder.resolve()),))
     Builder(repo, db).run()
     db.commit()
     return db
@@ -503,14 +641,16 @@ def impact(db: sqlite3.Connection, name: str) -> dict[str, list[tuple[str, str, 
         return {r[0] for i in items for r in db.execute(f"SELECT {b} FROM link WHERE {a} = ? AND rel IN ({marks})", (i, *rels))}
 
     found: set[str] = set()
-    if kind in ("commit", "change request", "bug", "incident", "query"):
+    if kind == "sketchnote":
+        found |= out({start}, "draws")
+    elif kind in ("commit", "change request", "bug", "incident", "query"):
         found |= out({start}, "serves", "is about", "affects", "led to", "fills", "changes", "passes") | into({start}, "serves", "led to")
     elif kind in ("requirement", "story", "use case", "entity"):
         stories = into({start}, "covers")
         use_cases = {start} if kind == "use case" else stories | into(stories, "covers") | into({start}, "touches")
         use_cases = {u for u in use_cases if u.startswith("UC-")}
         methods = out(out(use_cases, "has step"), "calls") | out(use_cases, "delivers")
-        found |= stories | use_cases | methods | into(methods, "has method") | into(use_cases, "belongs to", "serves")
+        found |= stories | use_cases | methods | into(methods, "has method") | into(use_cases, "belongs to", "serves", "draws")
         if kind == "use case":
             found |= out({start}, "covers", "touches")
     else:
@@ -521,7 +661,7 @@ def impact(db: sqlite3.Connection, name: str) -> dict[str, list[tuple[str, str, 
         classes = into(methods, "has method") | ({start} if kind == "class" else set())
         use_cases = into(into(methods, "calls"), "has step") | into(methods, "delivers") | out({start}, "belongs to")
         found |= methods | classes | into(classes, *CLASS_LINKS) | use_cases | out(use_cases, "covers")
-        found |= into(methods, "tests", "fills", "changes")
+        found |= into(methods, "tests", "fills", "changes") | into(use_cases, "draws")
 
     groups: dict[str, list[tuple[str, str, str]]] = {}
     for id_ in sorted(found - {start}, key=natural):
@@ -621,7 +761,7 @@ def mind_map(db: sqlite3.Connection, name: str | None = None) -> dict:
             "SELECT dst FROM link WHERE src = ? AND rel = 'covers' AND dst LIKE 'US-%'", u)]
         loose += [story(s) for s in of_kind("story") if s not in shown]
         children = group("Requirements", requirements) + group("Not connected", loose)
-        for kind, label in (("query", "Queries"), ("entity", "Data"), ("change request", "Change requests"), ("bug", "Bugs"), ("incident", "Incidents")):
+        for kind, label in (("query", "Queries"), ("entity", "Data"), ("change request", "Change requests"), ("bug", "Bugs"), ("incident", "Incidents"), ("sketchnote", "Sketchnotes")):
             children += group(label, [leaf(i) for i in of_kind(kind)])
         return node("Project", children)
 
@@ -647,6 +787,7 @@ def mind_map(db: sqlite3.Connection, name: str | None = None) -> dict:
     linked = set(ids("SELECT src FROM link WHERE rel = 'tests'"))
     return leaf(start, [
         *group("Covers", [leaf(i) for i in ids("SELECT dst FROM link WHERE src = ? AND rel = 'covers'", start)]),
+        *group("Sketchnotes", [leaf(i) for i in ids("SELECT src FROM link WHERE rel = 'draws' AND dst = ?", start)]),
         *group("Data", [leaf(i) for i in ids("SELECT dst FROM link WHERE src = ? AND rel = 'touches'", start)]),
         *group("Steps", steps),
         *group("Other methods", [method(m) for m in others]),
@@ -664,11 +805,20 @@ def without_security(db: sqlite3.Connection) -> sqlite3.Connection:
     """A copy in memory without anything that came from docs/security/."""
     copy = sqlite3.connect(":memory:")
     db.backup(copy)
+    drawn = [r[0] for r in copy.execute("SELECT src FROM link WHERE rel = 'drawn from' AND dst LIKE 'docs/security/%'")]
+    for file in drawn:
+        copy.execute("DELETE FROM link WHERE src = ?", (file,))
+        for table in ("item", "problem", "section"):
+            copy.execute(f"DELETE FROM {table} WHERE file = ?", (file,))
     copy.execute("""DELETE FROM link WHERE src IN (SELECT id FROM item WHERE file LIKE 'docs/security/%')
                     OR dst IN (SELECT id FROM item WHERE file LIKE 'docs/security/%')""")
     for table in ("item", "link", "problem", "card", "section"):
         copy.execute(f"DELETE FROM {table} WHERE file LIKE 'docs/security/%'")
     return copy
+
+
+def database_folder(db: sqlite3.Connection) -> Path:
+    return Path(db.execute("SELECT value FROM about WHERE name = 'folder'").fetchone()[0])
 
 
 def page(db: sqlite3.Connection, name: str, security: bool = False) -> str:
@@ -679,6 +829,9 @@ def page(db: sqlite3.Connection, name: str, security: bool = False) -> str:
     for id_, kind, title, file, line in db.execute("SELECT * FROM item WHERE kind NOT IN ('step', 'update')").fetchall():
         affects = {k: [i for i, _title, _where in v] for k, v in impact(db, id_).items()}
         items[id_] = {"kind": kind, "title": title, "where": place(file, line), "affects": affects}
+        if kind == "sketchnote":
+            svg = (database_folder(db).parent / file).read_bytes()
+            items[id_]["picture"] = "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
     data = {
         "name": name,
         "items": items,
@@ -717,6 +870,11 @@ def main(argv: list[str] | None = None) -> int:
     p_map.add_argument("item", nargs="?")
     p_cards = commands.add_parser("cards", help="flashcards made from the documents")
     p_cards.add_argument("--csv", action="store_true", help="print question, answer and deck as CSV")
+    p_sketch = commands.add_parser("sketchnote", help="state of the sketchnotes, or record one's sources or approval")
+    p_sketch.add_argument("file", nargs="?")
+    change = p_sketch.add_mutually_exclusive_group()
+    change.add_argument("--from", dest="sources", nargs="+", metavar="SOURCE", help="what it was drawn from; removes any approval")
+    change.add_argument("--approved-by", metavar="NAME", help="record the developer's written approval")
     p_view = commands.add_parser("view", help="write everything as one offline page, .dio/knowledge.html")
     p_view.add_argument("--include-security", action="store_true", help="also include docs/security/")
     for sub in (p_search, p_impact, p_gaps, p_map, p_cards):
@@ -724,6 +882,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "sketchnote" and (args.sources or args.approved_by):
+            repo = Path(args.repo)
+            if not args.file or not SKETCH_RE.fullmatch(args.file) or not (repo / args.file).is_file():
+                raise KnowledgeError("name an existing file such as docs/sketchnotes/UC-004.svg, seen from the project root")
+            if args.sources:
+                drawing_text((repo / args.file).read_text(encoding="utf-8"))
+                record_sources(repo, args.file, args.sources)
+            else:
+                record_approval(repo, args.file, args.approved_by)
         db = build(Path(args.repo))
         if args.command == "build":
             for kind, count in db.execute("SELECT kind, count(*) FROM item GROUP BY kind ORDER BY kind"):
@@ -763,6 +930,14 @@ def main(argv: list[str] | None = None) -> int:
                 for c in cards:
                     print(f"Q: {c.question}\nA: {c.answer}\n   ({c.where})\n")
                 print(f"{len(cards)} card{'' if len(cards) == 1 else 's'}")
+        elif args.command == "sketchnote":
+            files = [r[0] for r in db.execute("SELECT id FROM item WHERE kind = 'sketchnote' ORDER BY id")]
+            broken = [r[0] for r in db.execute("SELECT file FROM problem WHERE message LIKE 'sketchnote % cannot be used%'")]
+            for file in sorted({*files, *broken}):
+                if args.file in (None, file):
+                    print(f"{file}  {sketchnote_problem(Path(args.repo), file) or 'approved and up to date'}")
+            if not files and not broken:
+                print("no sketchnotes in docs/sketchnotes/")
         elif args.command == "view":
             repo = Path(args.repo).resolve()
             path = repo / ".dio" / "knowledge.html"

@@ -1,4 +1,4 @@
-// Search, mind map and flashcards for DIO itself, from the generated spec/knowledge.json.
+// Search, mind map, flashcards and sketchnotes for DIO itself, from the generated spec/knowledge.json.
 // Text from the file is only ever set as text, never as HTML.
 
 const terms = (words) => (words.match(/"[^"]*"|[^\s"]+/g) || []).map((t) => t.replace(/"/g, "").trim().toLowerCase()).filter(Boolean);
@@ -121,11 +121,17 @@ function showCards(area, data) {
   start();
 }
 
-const VIEWS = { search: ["Search", showSearch], map: ["Mind map", showMap], cards: ["Flashcards", showCards] };
+function showSketchnotes(area, data) {
+  area.replaceChildren(...data.sketchnotes.map((s) =>
+    el("figure", { className: "sketchnote" }, el("a", { href: s.file, title: "Open at full size" }, el("img", { src: s.file, alt: `${s.title}. ${s.text}` })),
+      el("figcaption", { className: "muted" }, s.text))));
+}
+
+const VIEWS = { search: ["Search", showSearch], map: ["Mind map", showMap], cards: ["Flashcards", showCards], sketchnote: ["Sketchnote", showSketchnotes] };
 
 export function showExplore(content, data, view) {
   const current = VIEWS[view] ? view : "search";
-  const tabs = Object.entries(VIEWS).map(([name, [label]]) => {
+  const tabs = Object.entries(VIEWS).filter(([name]) => name !== "sketchnote" || data.sketchnotes.length).map(([name, [label]]) => {
     const a = el("a", { href: `#/explore/${name}` }, label);
     if (name === current) a.setAttribute("aria-current", "page");
     return a;

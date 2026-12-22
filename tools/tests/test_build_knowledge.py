@@ -68,3 +68,16 @@ def test_sections_cover_the_site_but_not_history_or_test_data():
     assert {"SDLC.md", "STANDARDS.md", "spec/steps.md", "profiles/devops.md", "templates/docs/bugs.md"} <= files
     assert not {"HISTORY.md", "README.md"} & files
     assert not any(f.startswith("tools/") for f in files)
+
+
+def test_only_approved_and_current_sketchnotes_are_shown(tmp_path):
+    (tmp_path / "sketchnotes").mkdir()
+    (tmp_path / "SDLC.md").write_text("# H\n\n## 2. Pipeline\n\nTen phases.\n")
+    svg = tmp_path / "sketchnotes" / "a.svg"
+    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg"><title>T</title><desc>D</desc></svg>')
+    bk.dk.record_sources(tmp_path, "sketchnotes/a.svg", ["SDLC.md#2-pipeline"])
+    assert bk.sketchnotes(tmp_path) == []
+    bk.dk.record_approval(tmp_path, "sketchnotes/a.svg", "Dana")
+    assert bk.sketchnotes(tmp_path) == [{"file": "sketchnotes/a.svg", "title": "T", "text": "D"}]
+    (tmp_path / "SDLC.md").write_text("# H\n\n## 2. Pipeline\n\nEleven phases.\n")
+    assert bk.sketchnotes(tmp_path) == []

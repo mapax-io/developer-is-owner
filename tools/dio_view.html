@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>{{name}}: project knowledge</title>
 <style>
 :root { color-scheme: light dark; --bg: #fff; --ink: #1c1f23; --quiet: #5b6470; --line: #cdd3da; --soft: #f3f5f7; --accent: #1f5fbf; --on-accent: #fff; }
@@ -27,6 +27,7 @@ aside[hidden] { display: none; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
 .hit { border-bottom: 1px solid var(--line); padding: 12px 0; }
 .hit summary { cursor: pointer; font-weight: 600; } .hit p { margin: 2px 0 0; } .hit .quiet { display: block; font-weight: 400; }
+img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, monospace; background: var(--soft); padding: 12px; border-radius: 6px; }
 .link { display: inline; border: 0; padding: 0; color: var(--accent); overflow-wrap: anywhere; } .link:hover { background: none; text-decoration: underline; }
 a { color: var(--accent); }
@@ -72,12 +73,17 @@ function source(where) {
 }
 
 // --- one item ---
+function pictures(id, item) {
+  const files = item.picture ? [id] : item.kind === "use case" ? item.affects.sketchnote || [] : [];
+  return files.map((f) => el("a", { href: "../" + f.split("/").map(encodeURIComponent).join("/"), title: "Open at full size" },
+    el("img", { src: data.items[f].picture, alt: "Sketchnote: " + data.items[f].title })));
+}
 function openItem(id) {
   const item = data.items[id];
   if (!item) return;
   const text = data.sections.find((s) =>
     item.where === "git" ? s.file === "git" && s.heading.startsWith(id + " ")
-      : `${s.file}:${s.line}` === item.where);
+      : (s.line ? `${s.file}:${s.line}` : s.file) === item.where);
   const affects = Object.entries(item.affects).flatMap(([kind, ids]) => [
     el("h3", {}, kind[0].toUpperCase() + kind.slice(1)),
     el("ul", {}, ...ids.map((i) => el("li", {}, itemLink(i)))),
@@ -86,6 +92,7 @@ function openItem(id) {
     el("div", { className: "row" }, el("button", { type: "button", onclick: () => { panel.hidden = true; } }, "Close"),
       data.maps[id] ? el("button", { type: "button", onclick: () => show("map", id) }, "Open mind map") : null),
     el("h2", {}, id), el("p", { style: "margin:0" }, item.title), el("p", { className: "quiet", style: "margin:0" }, item.kind), source(item.where),
+    ...pictures(id, item),
     ...(text ? [el("pre", {}, text.body.trim())] : []),
     el("h2", { style: "margin-top:16px" }, "Linked items"),
     ...(affects.length ? affects : [el("p", { className: "quiet" }, "None recorded.")]));
@@ -127,7 +134,7 @@ function showSearch() {
         const flat = s.body.replace(/\s+/g, " "), at = Math.max(0, flat.toLowerCase().indexOf(first) - 60);
         return el("details", { className: "hit" }, el("summary", {}, s.heading,
             el("span", { className: "quiet" }, `${s.file === "git" ? "commit" : s.file} · ${flat.slice(at, at + 180)}`)),
-          el("pre", {}, s.body.trim()), source(s.file === "git" ? "git" : `${s.file}:${s.line}`));
+          el("pre", {}, s.body.trim()), source(s.line ? `${s.file}:${s.line}` : s.file));
       }));
   };
   box.addEventListener("input", run);

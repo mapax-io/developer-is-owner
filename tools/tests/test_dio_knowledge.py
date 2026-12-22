@@ -398,3 +398,104 @@ def test_main_map_cards_and_view(repo, capsys):
     assert dk.main(["--repo", str(repo), "view"]) == 0
     assert (repo / ".dio" / "knowledge.html").exists()
     assert git(repo, "status", "--porcelain").stdout == ""
+
+
+# --- sketchnotes -------------------------------------------------------------
+
+DRAWING = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>Borrowing</title><desc>One page</desc><text>Ask the marmot</text></svg>\n'
+SOURCES = ["docs/use-cases.md#UC-001", "docs/sequence/UC-001.md"]
+
+
+@pytest.fixture
+def sketch(repo):
+    path = repo / "docs/sketchnotes/UC-001.svg"
+    path.parent.mkdir()
+    path.write_text(DRAWING)
+    return path
+
+
+def stamp(repo, *args):
+    return dk.main(["--repo", str(repo), "sketchnote", "docs/sketchnotes/UC-001.svg", *args])
+
+
+def sketch_gaps(repo):
+    return [g for g in gaps(repo) if "sketchnote" in g]
+
+
+def test_sketchnote_without_sources_is_a_gap(repo, sketch):
+    assert sketch_gaps(repo) == ["sketchnote UC-001.svg does not say what it was drawn from"]
+
+
+def test_sketchnote_waits_for_approval_then_counts(repo, sketch):
+    assert stamp(repo, "--from", *SOURCES) == 0
+    assert sketch_gaps(repo) == ["sketchnote UC-001.svg is waiting for the developer's approval"]
+    assert stamp(repo, "--approved-by", "Dana") == 0
+    assert sketch_gaps(repo) == []
+    assert "Ask the marmot" in sketch.read_text()
+
+
+def test_sketchnote_is_out_of_date_when_its_source_changes(repo, sketch):
+    stamp(repo, "--from", *SOURCES)
+    stamp(repo, "--approved-by", "Dana")
+    edit(repo, "docs/use-cases.md", "lists every open loan", "lists every loan")  # UC-002, not a source
+    assert sketch_gaps(repo) == []
+    edit(repo, "docs/use-cases.md", "names the due date", "names the borrower")
+    assert sketch_gaps(repo) == ["sketchnote UC-001.svg is out of date: docs/use-cases.md#UC-001 has changed"]
+
+
+def test_sketchnote_changed_after_approval_needs_approval_again(repo, sketch):
+    stamp(repo, "--from", *SOURCES)
+    stamp(repo, "--approved-by", "Dana")
+    edit(repo, "docs/sketchnotes/UC-001.svg", "marmot", "otter")
+    assert sketch_gaps(repo) == ["sketchnote UC-001.svg was changed after it was approved"]
+
+
+def test_sketchnote_new_sources_remove_the_approval(repo, sketch):
+    stamp(repo, "--from", *SOURCES)
+    stamp(repo, "--approved-by", "Dana")
+    stamp(repo, "--from", *SOURCES)
+    assert sketch_gaps(repo) == ["sketchnote UC-001.svg is waiting for the developer's approval"]
+
+
+def test_sketchnote_approval_is_refused_when_out_of_date_or_without_sources(repo, sketch, capsys):
+    assert stamp(repo, "--approved-by", "Dana") == 1
+    stamp(repo, "--from", *SOURCES)
+    edit(repo, "docs/use-cases.md", "names the due date", "names the borrower")
+    assert stamp(repo, "--approved-by", "Dana") == 1
+    assert "has changed" in capsys.readouterr().err
+
+
+def test_sketchnote_unknown_source_is_refused(repo, sketch, capsys):
+    assert stamp(repo, "--from", "docs/use-cases.md#UC-099") == 1
+    assert "UC-099" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("unsafe", ["<script>x</script>", '<rect onload="x"/>', '<image href="https://example.com/a.png"/>', "<rect>"])
+def test_sketchnote_with_script_remote_content_or_broken_xml_is_a_gap(repo, sketch, unsafe):
+    sketch.write_text(DRAWING.replace("</svg>", unsafe + "</svg>"))
+    assert any("cannot be used" in g for g in sketch_gaps(repo))
+
+
+def test_sketchnote_is_searchable_linked_and_on_the_page(repo, sketch):
+    stamp(repo, "--from", *SOURCES)
+    stamp(repo, "--approved-by", "Dana")
+    db = dk.build(repo)
+    assert [h.file for h in dk.search(db, "marmot")] == ["docs/sketchnotes/UC-001.svg"]
+    assert ids(dk.impact(db, "UC-001"), "sketchnote") == ["docs/sketchnotes/UC-001.svg"]
+    assert "Sketchnotes" in labels(dk.mind_map(db, "UC-001"))
+    item = page_data(dk.page(db, "library"))["items"]["docs/sketchnotes/UC-001.svg"]
+    assert item["picture"].startswith("data:image/svg+xml;base64,")
+
+
+def test_sketchnote_drawn_from_security_documents_stays_off_the_page(repo, sketch):
+    (repo / "docs/security").mkdir()
+    (repo / "docs/security/risk-register.md").write_text("# Risks\n\nzebra\n")
+    stamp(repo, "--from", "docs/security/risk-register.md")
+    assert "UC-001.svg" not in dk.page(dk.build(repo), "library")
+
+
+def test_sketchnote_list_shows_each_state(repo, sketch, capsys):
+    stamp(repo, "--from", *SOURCES)
+    capsys.readouterr()
+    assert dk.main(["--repo", str(repo), "sketchnote"]) == 0
+    assert "docs/sketchnotes/UC-001.svg  is waiting for the developer's approval" in capsys.readouterr().out

@@ -146,7 +146,7 @@ SLSA rates how much you can trust that a release was built from the reviewed sou
 DIO is built around an AI assistant, so it borrows the parts of ISO/IEC 42001 that govern AI use in development:
 
 - **Inventory of AI systems:** every AI model and tool used is in `suppliers.md`, with what data it sees and its terms.
-- **Human oversight:** the developer approves every gate; the AI never merges, deploys or approves.
+- **Human oversight:** the developer approves every gate and every AI-drawn sketchnote; the AI never merges, deploys or approves.
 - **Impact and risk review:** risks from AI use (leaked secrets in prompts, licence issues in generated code, wrong code) are in the risk register.
 - **Records:** every AI-written change is traceable through its commit, history entry and review.
 

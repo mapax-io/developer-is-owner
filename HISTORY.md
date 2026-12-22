@@ -2,6 +2,23 @@
 
 This repo follows its own rules: every commit is `#<N> [IDs] summary` and adds one entry here, newest first.
 
+## U-012 · 2026-12-22 · Commit #12
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (step 4 of the design approved on 2026-12-22; the sketchnote of the pipeline approved by Noaman Faisal Bin on 2026-12-22; on develop for review before main)
+
+**Why:** The developer asked for sketchnotes, connected to everything else. This is the last of the 4 steps.
+
+**Changed**
+- Tools: dio_knowledge.py has the command sketchnote. It lists the one-page drawings in docs/sketchnotes/, records what each was drawn from, and records the developer's approval. A drawing that waits for approval, was edited after it, whose source changed, or that contains a script or remote content is a gap. The words in a drawing are searchable, and impact, the mind map and the offline page show it with its use case.
+- Handbook: SDLC.md §18 has the sketchnote rules, and §17 the folder. A sketchnote is optional, approved by the developer, and never evidence.
+- Spec: the knowledge method in dio.json; steps.md regenerated.
+- Prompt: the assistant draws a sketchnote only when asked, and never records an approval the developer has not given in writing.
+- Templates: new docs/sketchnotes/ with the rules and a blank drawing.
+- Site: Explore has a Sketchnote tab, which shows only approved and current drawings. The first one is sketchnotes/dio-pipeline.svg, drawn from SDLC.md §2 to §4 and §13 to §15.
+- Standards: STANDARDS.md, ISO/IEC 42001 human oversight now names sketchnotes. Profiles checked, no change needed.
+- Release: part of v1.1.0. README.md and RELEASES.md match.
+- Tests: the prompt builder test for the "Project knowledge" section changed, because its heading grew. Added 15 Python tests; 135 Python tests and 17 website tests pass. The pages were checked in headless Chromium.
+
 ## U-011 · 2026-12-22 · Commit #11
 
 **Use cases:** DESIGN · **Also:** none · **Gate:** none (step 3 of the design approved on 2026-12-22; on develop for review before main)
