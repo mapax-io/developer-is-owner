@@ -90,3 +90,37 @@ button.secondary { background: var(--code-bg); color: var(--ink); }
   .layout { grid-template-columns: 1fr; }
   #toc { display: none; }
 }
+
+main.wide { max-width: none; }
+.explore button { padding: 5px 12px; }
+.explore input[type="search"] { width: 100%; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.tabs a { padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
+.tabs a[aria-current] { border-color: var(--accent); font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 16px; }
+.tools select { max-width: 100%; }
+.hit { padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.hit a { font-weight: 600; margin-right: 10px; }
+.hit .muted { font-size: 0.85rem; }
+.hit p { margin: 2px 0 0; font-size: 0.92rem; }
+.flashcard { max-width: 640px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: 24px; }
+.flashcard .question { font-size: 1.2rem; font-weight: 600; margin: 8px 0 16px; }
+.flashcard .answer { white-space: pre-line; }
+.flashcard .tools { margin: 0; }
+.map { overflow-x: auto; padding-bottom: 16px; font-size: 0.92rem; line-height: 1.4; }
+.map ul { list-style: none; padding: 0; margin: 0; position: relative; }
+.map ul[hidden] { display: none; }
+.map li { display: flex; align-items: center; position: relative; padding: 4px 0 4px 20px; }
+.map > ul > li { padding-left: 0; }
+.map li > ul { margin-left: 20px; }
+.map li > ul::before, .map li li::after { content: ""; position: absolute; top: 50%; width: 20px; border-top: 1px solid var(--line); }
+.map li > ul::before { left: -20px; }
+.map li li::after { left: 0; }
+.map li li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+.map li li:first-child::before { top: 50%; }
+.map li li:last-child::before { bottom: 50%; }
+.map li li:only-child::before { display: none; }
+.node { display: flex; flex: none; max-width: 300px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+.node > * { padding: 5px 10px; overflow-wrap: anywhere; min-width: 0; }
+.node.root { border: 2px solid var(--accent); font-weight: 600; }
+.explore .node .toggle { flex: none; padding: 5px 10px; border-left: 1px solid var(--line); border-radius: 0; background: var(--code-bg); color: var(--ink); }

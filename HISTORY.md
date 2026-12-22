@@ -2,6 +2,21 @@
 
 This repo follows its own rules: every commit is `#<N> [IDs] summary` and adds one entry here, newest first.
 
+## U-011 · 2026-12-22 · Commit #11
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (step 3 of the design approved on 2026-12-22; on develop for review before main)
+
+**Why:** The developer asked for everything to be connected and searchable. This is step 3 of 4: the DIO website gets search, a mind map and flashcards for the handbook itself. Sketchnotes follow.
+
+**Changed**
+- Site: new Explore page, in the menu and on the home page, with three tabs. Search covers the handbook, steps, standards, profiles, templates and releases, and opens the section it finds. The mind map goes from phases to gates, documents and standards, and also shows the methods and roles. Flashcards are remembered in the reader's browser.
+- Spec: new spec/knowledge.json holds the search text, map and cards. It is generated from dio.json and the Markdown pages by the new tools/build_knowledge.py, because the site has no build step. The history is not in it.
+- CI: checks that knowledge.json is up to date, and runs all website tests.
+- Release: v1.1.0, because v1.0.0 is already on main and this is a new, optional feature. RELEASES.md has its own entry for it.
+- README.md: the Explore page and the generated file.
+- Handbook, standards, profiles and prompt: only the version and update number change. Projects do not need the new script.
+- Tests: no existing test changed. Added 6 Python tests and 7 website tests; 120 Python tests and 17 website tests pass. The page was checked in headless Chromium at desktop and phone width.
+
 ## U-010 · 2026-12-22 · Commit #10
 
 **Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)

@@ -11,7 +11,7 @@ All work follows the Developer is Owner (DIO) SDLC. The developer owns and appro
 
 ## Project
 - Type / profile: <Software | DevOps | Data-ML> (see the DIO profiles)
-- DIO version: v1.0.0 (U-010). Follow this version; moving to another is the developer's decision.
+- DIO version: v1.1.0 (U-011). Follow this version; moving to another is the developer's decision.
 - Stack: <languages, frameworks, databases, infrastructure>
 - Architecture rule: each concern is a module behind an interface, created by a factory; modules use only each other's interfaces.
 - Prefer open-source tools.

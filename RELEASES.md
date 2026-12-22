@@ -23,6 +23,14 @@ The question is always: what does this mean for a project that already follows D
 2. The developer reviews and merges the pull request to `main`. CI rejects a version that already has a tag.
 3. The developer tags `main`: `git fetch origin`, `git tag -a v1.0.0 origin/main -m "Developer is Owner v1.0.0"`, `git push origin v1.0.0`, with the new version in place of `v1.0.0`.
 
+## v1.1.0 · 2026-12-22
+
+**Updates:** U-011.
+
+- The website has an Explore page: search across all pages, a mind map and flashcards for DIO itself.
+
+A project that follows v1.0.0 can move to v1.1.0 without changing anything.
+
 ## v1.0.0 · 2026-12-22
 
 First numbered release. **Updates:** U-001 to U-010.

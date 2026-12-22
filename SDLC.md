@@ -1,6 +1,6 @@
 # Developer is Owner: SDLC handbook
 
-**Version:** v1.0.0 · U-010 · 2026-12-22
+**Version:** v1.1.0 · U-011 · 2026-12-22
 
 The first number is the release, the U-number is the exact update. [RELEASES.md](RELEASES.md) says what each release contains and when the number goes up. A project names the DIO version it follows in its assistant instructions. It moves to a newer one by the update method (§13), and through a change request (§14) when the major number goes up.
 

@@ -2,8 +2,8 @@
   "name": "Developer is Owner",
   "short_name": "DIO",
   "spec_version": 1,
-  "version": "v1.0.0",
-  "update": "U-010 · 2026-12-22",
+  "version": "v1.1.0",
+  "update": "U-011 · 2026-12-22",
   "summary": "A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.",
   "how_to_use": [
     "Read this file before doing any work on a project that follows DIO.",

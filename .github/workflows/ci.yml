@@ -22,6 +22,8 @@ jobs:
       - run: pytest -q tools/tests
       - name: Spec is valid and steps.md is up to date
         run: python tools/build_steps.py --check
+      - name: The website's search, map and cards are up to date
+        run: python tools/build_knowledge.py --check
       - name: No gaps in this repo's own documents
         run: python tools/dio_knowledge.py gaps --strict
       - name: A pull request to main carries a new version
@@ -35,8 +37,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Prompt builder tests
-        run: node --test assets/tests/prompt.test.mjs
+      - name: Website tests
+        run: node --test assets/tests/*.test.mjs
       - name: DIO checks on this repo
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
