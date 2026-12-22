@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -64,13 +65,40 @@ def test_llms_txt_links_the_spec():
         assert path in text
 
 
-def test_version_matches_newest_history_entry():
+def newest_update():
     history = (ROOT / "HISTORY.md").read_text(encoding="utf-8")
     heading = next(line for line in history.splitlines() if line.startswith("## U-"))
-    version = heading.removeprefix("## ").rsplit(" · ", 1)[0]
-    assert load()["version"] == version
+    return heading.removeprefix("## ").rsplit(" · ", 1)[0]
+
+
+def test_version_matches_newest_history_entry():
+    spec = load()
+    assert spec["update"] == newest_update()
     for path in ("SDLC.md", "spec/steps.md"):
-        assert f"**Version:** {version}\n" in (ROOT / path).read_text(encoding="utf-8")
+        assert f"**Version:** {spec['version']} · {spec['update']}\n" in (ROOT / path).read_text(encoding="utf-8")
+
+
+def test_prompt_names_the_version():
+    spec = load()
+    number = spec["update"].split(" · ")[0]
+    text = (ROOT / "templates" / "project-instructions.md").read_text(encoding="utf-8")
+    assert f"- DIO version: {spec['version']} ({number})." in text
+
+
+def test_newest_release_notes_match_the_version():
+    spec = load()
+    number, date = spec["update"].split(" · ")
+    text = (ROOT / "RELEASES.md").read_text(encoding="utf-8")
+    newest = text[text.index("\n## v") + 1:].split("\n## ")[0]
+    assert newest.startswith(f"## {spec['version']} · {date}\n")
+    assert re.search(rf"\*\*Updates:\*\* (U-\d+ to )?{number}\.", newest)
+
+
+def test_version_must_be_a_release_version():
+    for bad in ("U-010", "1.0.0", "v1.0", "v01.0.0"):
+        spec = copy.deepcopy(load())
+        spec["version"] = bad
+        assert any("not a release version" in e for e in build_steps.validate(spec)), bad
 
 
 def test_commit_order_starts_with_design_then_infrastructure():
@@ -99,3 +127,5 @@ def test_adoption_guides_name_both_tools():
     for path in ("README.md", "assets/app.js", "templates/.github/workflows/dio-checks.yml"):
         text = (ROOT / path).read_text(encoding="utf-8")
         assert "tools/dio_check.py" in text and "tools/dio_knowledge.py" in text, path
+    for path in ("README.md", "assets/app.js"):
+        assert "tools/dio_view.html" in (ROOT / path).read_text(encoding="utf-8"), path

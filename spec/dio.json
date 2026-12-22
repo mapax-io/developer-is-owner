@@ -2,10 +2,12 @@
   "name": "Developer is Owner",
   "short_name": "DIO",
   "spec_version": 1,
-  "version": "U-008 · 2026-12-22",
+  "version": "v1.0.0",
+  "update": "U-010 · 2026-12-22",
   "summary": "A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.",
   "how_to_use": [
     "Read this file before doing any work on a project that follows DIO.",
+    "Follow the DIO version named in the project's instructions. If this file has another version, tell the developer; moving to it is the developer's decision.",
     "Find the current phase: the first phase whose gate has not been approved in docs/HISTORY.md.",
     "Do only that phase's steps, produce its outputs, apply its standards, and check its exit criteria.",
     "Before asking for a gate, run python tools/dio_knowledge.py gaps; close each gap or name it to the developer.",
@@ -447,13 +449,14 @@
       ]
     },
     "knowledge": {
-      "when": "Finding something in the project, planning a change, or checking what is missing. The tool builds .dio/knowledge.db from docs/ and the commit messages on every run.",
+      "when": "Finding something in the project, planning a change, checking what is missing, or learning the project. The tool builds .dio/knowledge.db from docs/ and the commit messages on every run.",
       "steps": [
         "Search before drafting: python tools/dio_knowledge.py search <words>; read the sections it names.",
         "Before changing a requirement, use case, entity, class, method or test: python tools/dio_knowledge.py impact <ID or name>.",
         "Before a gate and in the finish checks: python tools/dio_knowledge.py gaps. Close each gap or name it to the developer. Add --strict in CI to block on gaps.",
+        "To see how things connect: python tools/dio_knowledge.py map <UC ID>, or map alone for the whole project. To learn or review: cards. To browse all of it on one offline page: view. Maps and cards only repeat approved documents; never write your own.",
         "Correct a wrong answer in the document it came from; the database is generated, ignored by git and never edited.",
-        "Never publish .dio/: it copies the project's documents, including risks and threat models."
+        "Never publish .dio/: it copies the project's documents, including risks and threat models. The offline page leaves out docs/security/ unless --include-security is given."
       ],
       "standards": [
         {

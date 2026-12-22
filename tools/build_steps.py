@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -19,17 +20,21 @@ ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "spec" / "dio.json"
 STEPS = ROOT / "spec" / "steps.md"
 
+VERSION_RE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 PHASE_KEYS = ("id", "order", "name", "goal", "inputs", "steps", "outputs", "standards", "exit_criteria", "gate")
 
 
 def validate(spec: dict, root: Path = ROOT) -> list[str]:
     """Return a list of problems; empty means the spec is valid."""
     errors: list[str] = []
-    for key in ("name", "version", "summary", "how_to_use", "rules", "roles", "ids", "standards", "phases", "gates", "methods"):
+    for key in ("name", "version", "update", "summary", "how_to_use", "rules", "roles", "ids", "standards", "phases", "gates", "methods"):
         if key not in spec:
             errors.append(f"missing top-level key: {key}")
     if errors:
         return errors
+
+    if not VERSION_RE.match(spec["version"]):
+        errors.append(f"version {spec['version']!r} is not a release version such as v1.0.0")
 
     catalog = {s["id"] for s in spec["standards"]}
     gate_ids = {g["id"] for g in spec["gates"]}
@@ -93,7 +98,7 @@ def render(spec: dict) -> str:
         "",
         "<!-- Generated from spec/dio.json by tools/build_steps.py. Do not edit by hand. -->",
         "",
-        f"**Version:** {spec['version']}",
+        f"**Version:** {spec['version']} · {spec['update']}",
         "",
         f"> {spec['summary']}",
         "",
@@ -135,7 +140,7 @@ def render(spec: dict) -> str:
             out += ["", "Do not start the next phase until the approval is recorded in `docs/HISTORY.md`."]
 
     titles = {"update": "Update method (every change)", "change_request": "Change request method", "bug": "Bug method",
-              "knowledge": "Project knowledge (search, impact, gaps)"}
+              "knowledge": "Project knowledge (search, impact, gaps, mind map, flashcards)"}
     for key, m in spec["methods"].items():
         out += ["", f"## {titles.get(key, key)}", "", f"**When:** {m['when']}", ""]
         out += [f"{i}. {s}" for i, s in enumerate(m["steps"], 1)]

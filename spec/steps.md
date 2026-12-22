@@ -2,7 +2,7 @@
 
 <!-- Generated from spec/dio.json by tools/build_steps.py. Do not edit by hand. -->
 
-**Version:** U-008 · 2026-12-22
+**Version:** v1.0.0 · U-010 · 2026-12-22
 
 > A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.
 
@@ -13,11 +13,12 @@ The same content is in [dio.json](dio.json) for tools.
 ## How to use this playbook
 
 1. Read this file before doing any work on a project that follows DIO.
-2. Find the current phase: the first phase whose gate has not been approved in docs/HISTORY.md.
-3. Do only that phase's steps, produce its outputs, apply its standards, and check its exit criteria.
-4. Before asking for a gate, run python tools/dio_knowledge.py gaps; close each gap or name it to the developer.
-5. Stop at the gate and ask the developer for approval. Never start the next phase without it.
-6. Record every change with the update method.
+2. Follow the DIO version named in the project's instructions. If this file has another version, tell the developer; moving to it is the developer's decision.
+3. Find the current phase: the first phase whose gate has not been approved in docs/HISTORY.md.
+4. Do only that phase's steps, produce its outputs, apply its standards, and check its exit criteria.
+5. Before asking for a gate, run python tools/dio_knowledge.py gaps; close each gap or name it to the developer.
+6. Stop at the gate and ask the developer for approval. Never start the next phase without it.
+7. Record every change with the update method.
 
 ## Rules
 
@@ -562,15 +563,16 @@ History heading: `## U-<n> · <YYYY-MM-DD> · Commit #<N>`
 | NIST SSDF (SP 800-218) | RV.2 Remediate; RV.3 Root cause | Every bug gets a test and a cause. |
 | ISO/IEC 27001:2022 Annex A | 5.24-5.27 Incident management | Incidents end in a BUG or CR. |
 
-## Project knowledge (search, impact, gaps)
+## Project knowledge (search, impact, gaps, mind map, flashcards)
 
-**When:** Finding something in the project, planning a change, or checking what is missing. The tool builds .dio/knowledge.db from docs/ and the commit messages on every run.
+**When:** Finding something in the project, planning a change, checking what is missing, or learning the project. The tool builds .dio/knowledge.db from docs/ and the commit messages on every run.
 
 1. Search before drafting: python tools/dio_knowledge.py search <words>; read the sections it names.
 2. Before changing a requirement, use case, entity, class, method or test: python tools/dio_knowledge.py impact <ID or name>.
 3. Before a gate and in the finish checks: python tools/dio_knowledge.py gaps. Close each gap or name it to the developer. Add --strict in CI to block on gaps.
-4. Correct a wrong answer in the document it came from; the database is generated, ignored by git and never edited.
-5. Never publish .dio/: it copies the project's documents, including risks and threat models.
+4. To see how things connect: python tools/dio_knowledge.py map <UC ID>, or map alone for the whole project. To learn or review: cards. To browse all of it on one offline page: view. Maps and cards only repeat approved documents; never write your own.
+5. Correct a wrong answer in the document it came from; the database is generated, ignored by git and never edited.
+6. Never publish .dio/: it copies the project's documents, including risks and threat models. The offline page leaves out docs/security/ unless --include-security is given.
 
 | Standard | Control | What to do |
 |---|---|---|

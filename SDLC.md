@@ -1,6 +1,8 @@
 # Developer is Owner: SDLC handbook
 
-**Version:** U-008 · 2026-12-22
+**Version:** v1.0.0 · U-010 · 2026-12-22
+
+The first number is the release, the U-number is the exact update. [RELEASES.md](RELEASES.md) says what each release contains and when the number goes up. A project names the DIO version it follows in its assistant instructions. It moves to a newer one by the update method (§13), and through a change request (§14) when the major number goes up.
 
 Developer is Owner (DIO) is a design-first, test-first lifecycle in which the developer approves every artifact before the next one is built, and an AI assistant only drafts and fills in what the developer has approved.
 
@@ -375,13 +377,16 @@ List method and test names in full, separated by commas: §18 reads the matrix t
 
 ## 18. Project knowledge
 
-Everything in a DIO project is already connected by its IDs, tables and commit messages. `tools/dio_knowledge.py` reads them and builds one SQLite file, `.dio/knowledge.db`, with every item, the links between items and a full-text index, so a project can be searched and questioned as a whole. It needs only Python and `tools/dio_check.py`.
+Everything in a DIO project is already connected by its IDs, tables and commit messages. `tools/dio_knowledge.py` reads them and builds one SQLite file, `.dio/knowledge.db`, with every item, the links between items and a full-text index, so a project can be searched and questioned as a whole. It needs only Python, `tools/dio_check.py` and, for `view`, `tools/dio_view.html`.
 
 | Command | Answers | Use it |
 | --- | --- | --- |
 | `search <words>` | Which sections and commits mention this? | Before drafting anything, to find what already exists |
 | `impact <item>` | What may a change to this requirement, use case, entity, class, method or test affect? | When drafting a change request, and before editing a method that several use cases share |
 | `gaps` | What is missing or does not match? | Before asking for a gate, in the finish checks and in CI |
+| `map [item]` | How does this hang together, from requirement to use case, step, method, test and commit? | When joining a project, or before reviewing a gate |
+| `cards` | What do the approved documents say? Questions and answers, `--csv` for apps such as Anki | To learn a project or refresh it before a review |
+| `view` | All of the above as one offline page, `.dio/knowledge.html` | When you would rather click than type commands |
 | `build` | How many items of each kind are there? | When another tool wants to read the database |
 
 - **The documents stay the source of truth.** The database is rebuilt on every run, is ignored by git and is never edited. A wrong answer is corrected in the document it came from.
@@ -389,6 +394,7 @@ Everything in a DIO project is already connected by its IDs, tables and commit m
 - **Later phases are not gaps.** An artifact is reported as missing only once its phase has begun.
 - **The tool does not guess.** A table row it cannot read, or a test name that fits two methods, is reported as a gap with its file and line.
 - **An impact list is a start, not the analysis.** It shows recorded links only; the AI and the developer add what the links cannot show.
-- **Confidentiality.** The database copies the documents, including risks and threat models. Handle it like the repository and never publish it.
+- **Mind maps and flashcards repeat approved facts.** They are generated, never written by the AI, so they need no approval of their own. A card whose fact has changed is asked again.
+- **Confidentiality.** The database copies the documents, including risks and threat models; the offline page leaves out `docs/security/` unless `--include-security` is given. Handle both like the repository and never publish them.
 
 Links come from the "Covers" and "Data touched" lines, the CRUD matrix, sequence diagram messages, the extracted classes, extracted relations and method trace tables, the traceability matrix, and the commit IDs with their `Fills:`, `Changes:` and `Passes:` lines.

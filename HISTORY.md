@@ -2,6 +2,38 @@
 
 This repo follows its own rules: every commit is `#<N> [IDs] summary` and adds one entry here, newest first.
 
+## U-010 · 2026-12-22 · Commit #10
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)
+
+**Why:** The developer asked for DIO itself to have a version. Until now it showed only its newest update number, which does not say whether a project that follows DIO is affected. DIO now follows its own release rule (§12c): a semantic version, tagged on main. v1.0.0 is the proposed first number.
+
+**Changed**
+- Releases: new RELEASES.md with the rule for major, minor and patch, the steps of a release, and the notes for v1.0.0.
+- Handbook: SDLC.md shows the release version and the update number at the top. Rule added: a project names the DIO version it follows, moves to a newer one by the update method, and needs a change request when the major number goes up.
+- Spec: dio.json has the release in `version` and the update number and date in the new `update` field; before, `version` held the update number. The assistant tells the developer when the spec's version is not the project's. build_steps.py checks the version format; steps.md regenerated. llms.txt says where the version is and how to link to a fixed one.
+- Prompt: project-instructions.md names the DIO version, so the prompt builder does too.
+- Site: the version is next to the name on every page and on the home page, read from dio.json, with a link to the releases.
+- README.md: the Version section and the file table.
+- CI: a pull request to main fails when its version already has a tag.
+- Standards and profiles: checked, no change needed.
+- Tests: test_version_matches_newest_history_entry changed, because the version line now has the release number too. Added 3 spec tests and 1 prompt builder test. 114 Python tests and 10 prompt builder tests pass. The site was checked in headless Chromium at desktop and phone width.
+
+## U-009 · 2026-12-22 · Commit #9
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (step 2 of the design approved on 2026-12-22; on develop for review before main)
+
+**Why:** The developer asked for mind maps and flashcards, connected to everything else. This is step 2 of 4; website search and sketchnotes follow.
+
+**Changed**
+- Tools: dio_knowledge.py has the commands map (the project, one use case, or any item), cards (questions and answers taken from the documents, with CSV for apps such as Anki) and view (one offline page, .dio/knowledge.html, with search, mind map, flashcards and gaps). The page is built from the new tools/dio_view.html, loads nothing from the network and leaves out docs/security/ unless asked.
+- Tools: a fact that wraps over several lines in a document is now read in full.
+- Handbook: SDLC.md §18 has the three commands, and the rule that maps and cards only repeat approved facts and need no approval of their own.
+- Spec: the knowledge method in dio.json; steps.md regenerated.
+- Prompt: the "Project knowledge" section tells the assistant when to use map, cards and view, and never to write its own cards or maps.
+- Site and README.md: the adoption steps name dio_view.html.
+- Tests: the prompt builder test for the "Project knowledge" section and the adoption guide test, both from #8, changed because the section's heading grew and there is a third file to copy. Added 13 tests; 111 Python tests and 9 prompt builder tests pass. The page was checked in headless Chromium at desktop and phone width.
+
 ## U-008 · 2026-12-22 · Commit #8
 
 **Use cases:** DESIGN · **Also:** none · **Gate:** none (design approved by Noaman Faisal Bin on 2026-12-22; on develop for review before main)

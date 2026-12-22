@@ -24,6 +24,14 @@ jobs:
         run: python tools/build_steps.py --check
       - name: No gaps in this repo's own documents
         run: python tools/dio_knowledge.py gaps --strict
+      - name: A pull request to main carries a new version
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        run: |
+          version=$(python -c "import json; print(json.load(open('spec/dio.json'))['version'])")
+          if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
+            echo "$version is already released. Raise the version as RELEASES.md describes."
+            exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

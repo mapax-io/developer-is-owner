@@ -65,7 +65,13 @@ test("buildPrompt defaults an empty form to a usable prompt", () => {
 test("buildPrompt always includes the project knowledge commands", () => {
   for (const security of [true, false]) {
     const out = buildPrompt(template, profiles, { ...base, security });
-    assert.match(out, /^## Project knowledge \(search, impact, gaps\)$/m);
-    for (const command of ["search", "impact", "gaps"]) assert.ok(out.includes(`python tools/dio_knowledge.py ${command}`));
+    assert.match(out, /^## Project knowledge \(search, impact, gaps, mind map, flashcards\)$/m);
+    for (const command of ["search", "impact", "gaps", "map", "cards", "view"]) assert.ok(out.includes(`python tools/dio_knowledge.py ${command}`));
   }
+});
+
+test("buildPrompt names the DIO version from the spec", () => {
+  const { version, update } = JSON.parse(readFileSync(root + "spec/dio.json", "utf8"));
+  const out = buildPrompt(template, profiles, base);
+  assert.ok(out.includes(`- DIO version: ${version} (${update.split(" · ")[0]}).`));
 });

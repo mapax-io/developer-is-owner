@@ -11,6 +11,7 @@ All work follows the Developer is Owner (DIO) SDLC. The developer owns and appro
 
 ## Project
 - Type / profile: <Software | DevOps | Data-ML> (see the DIO profiles)
+- DIO version: v1.0.0 (U-010). Follow this version; moving to another is the developer's decision.
 - Stack: <languages, frameworks, databases, infrastructure>
 - Architecture rule: each concern is a module behind an interface, created by a factory; modules use only each other's interfaces.
 - Prefer open-source tools.
@@ -37,11 +38,12 @@ All work follows the Developer is Owner (DIO) SDLC. The developer owns and appro
 - If the implementation changes a use case, diagram or entity, update that doc and docs/traceability.md in the same commit.
 - Run `python tools/dio_check.py` before committing.
 
-## Project knowledge (search, impact, gaps)
+## Project knowledge (search, impact, gaps, mind map, flashcards)
 `tools/dio_knowledge.py` connects docs/ and the commit messages in one generated database. Add --json for output that is easier to parse.
 - Before drafting or answering a question about the project: `python tools/dio_knowledge.py search <words>`, then read the sections it names.
 - Before changing a requirement, use case, entity, class or method: `python tools/dio_knowledge.py impact <ID or name>`. Start every change request's impact analysis from it and add what the links do not show.
 - Before asking for a gate, and before finishing any work: `python tools/dio_knowledge.py gaps`. Close each gap or name it to the developer; never hide one.
+- To explain how things connect: `python tools/dio_knowledge.py map <UC ID>` (no ID for the whole project). For learning or review: `python tools/dio_knowledge.py cards`. When the developer wants to browse: `python tools/dio_knowledge.py view`, then give them the path of the page. Do not write your own cards or maps; correct the document instead.
 - Never edit or commit .dio/, and never publish it: it copies the project's documents. If an answer is wrong, correct the document it came from.
 - If the tool is not in the project or you cannot run commands, do the same checks by reading docs/, and say so.
 
