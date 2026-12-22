@@ -2,6 +2,17 @@
 
 This repo follows its own rules: every commit is `#<N> [IDs] summary` and adds one entry here, newest first.
 
+## U-004 · 2026-12-22 · Commit #4
+
+**Use cases:** DESIGN · **Also:** BUG-001 · **Gate:** none (on develop for review before main)
+
+**Why:** BUG-001: on Vercel the home page was empty and showed "README.md: 404". Vercel's static hosting never serves a root README.md (it is on the STATIC_EXCLUDED_FILES list in Vercel's static builder), and the home page was rendered from that file. An implementation bug in the site, not in the SDLC content.
+
+**Changed**
+- Site: assets/app.js builds the home page itself (intro, cards, how to adopt) instead of fetching README.md; links to README.md now open the home page.
+- Docs: BUGS.md records BUG-001.
+- Tests: 8 prompt builder tests and 23 checker tests pass; home, handbook, profiles, standards, templates and prompt pages checked in headless Chrome with README.md unavailable.
+
 ## U-003 · 2026-12-22 · Commit #3
 
 **Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)

@@ -58,6 +58,7 @@ function resolveLink(href, basePath) {
   if (!href || /^[a-z]+:/i.test(href) || href.startsWith("#")) return href;
   const dir = basePath.includes("/") ? basePath.slice(0, basePath.lastIndexOf("/") + 1) : "";
   const path = new URL(href, "https://x/" + dir).pathname.slice(1);
+  if (path === "README.md") return "#/"; // Vercel never serves the root README.md, so the home page stands in for it
   if (path.endsWith(".md")) return "#/doc/" + path;
   if (path === "profiles/") return "#/profiles";
   if (path.startsWith("templates/")) return "#/templates";
@@ -108,7 +109,7 @@ async function showMarkdown(path, { before = "" } = {}) {
   const html = window.DOMPurify.sanitize(window.marked.parse(md));
   content.innerHTML = before + html;
   content.querySelectorAll("a[href]").forEach((a) => a.setAttribute("href", resolveLink(a.getAttribute("href"), path)));
-  if (!["SDLC.md", "STANDARDS.md", "README.md"].includes(path) && !path.startsWith("profiles/")) {
+  if (!["SDLC.md", "STANDARDS.md"].includes(path) && !path.startsWith("profiles/")) {
     const note = document.createElement("p");
     note.className = "muted";
     note.innerHTML = `Source: <a href="${REPO}/blob/main/${escapeHtml(path)}">${escapeHtml(path)}</a>`;
@@ -187,6 +188,24 @@ const HOME_CARDS = `<div class="cards">
   <a class="card" href="#/templates"><strong>Templates</strong><span>The docs/ folder, PR template and CI checks</span></a>
 </div>`;
 
+// The home page is built here, not read from README.md: Vercel's static hosting
+// never serves a root README.md (it is on its STATIC_EXCLUDED_FILES list).
+function showHome() {
+  toc.replaceChildren();
+  content.innerHTML = `<h1>Developer is Owner</h1>
+    <p class="lead">A design-first, test-first, fully traceable lifecycle for building with an AI assistant, where the developer owns every decision and the AI drafts and implements only what the developer has approved.</p>
+    <p>The same pipeline, numbering, history and change control work for software, DevOps and infrastructure, and data and ML projects. Only the design artifacts change between them.</p>
+    ${HOME_CARDS}
+    <h2>Adopt it in a project</h2>
+    <ol>
+      <li>Build your project's prompt in the <a href="#/prompt">Prompt builder</a> and paste it into your AI assistant's instructions, or save it as <code>CLAUDE.md</code>.</li>
+      <li>Copy the <a href="#/templates">templates</a> into your project: <code>templates/docs/</code> becomes <code>docs/</code>.</li>
+      <li>Make the first commit <code>#1 [DESIGN] Adopt Developer is Owner</code> with history entry <code>U-001</code>.</li>
+      <li>Start Phase 1 of the <a href="#/handbook">handbook</a>: requirements.</li>
+    </ol>
+    <p class="muted">Source, history and license: <a href="${REPO}">${REPO.replace("https://", "")}</a></p>`;
+}
+
 async function route() {
   const [routePart, anchor] = location.hash.replace(/^#\/?/, "").split("::");
   const [section, ...rest] = routePart.split("/");
@@ -198,7 +217,7 @@ async function route() {
     else if (section === "templates") showTemplates();
     else if (section === "prompt") await showPrompt();
     else if (section === "doc" && rest.length) await showMarkdown(rest.join("/"));
-    else await showMarkdown("README.md").then(() => content.querySelector("h1")?.insertAdjacentHTML("afterend", HOME_CARDS));
+    else showHome();
   } catch (err) {
     content.innerHTML = `<h1>Not found</h1><p class="muted">${escapeHtml(err.message)}</p>`;
     toc.replaceChildren();
