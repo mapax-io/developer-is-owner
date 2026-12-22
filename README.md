@@ -8,7 +8,7 @@ DIO is project-agnostic. The same pipeline, numbering, history and change-contro
 
 - **Nothing is coded before it is designed and tested.** Requirements become stories, stories become use cases, use cases become diagrams, the infrastructure is set up, diagrams become an empty skeleton, the skeleton gets failing tests, and only then is anything implemented.
 - **Everything traces both ways.** REQ → Q → US → UC → data → sequence step → method → test → commit → history entry.
-- **Everything is connected and searchable.** One command finds any section or commit, lists what a change affects, or shows what is missing.
+- **Everything is connected and searchable.** One command finds any section or commit, lists what a change affects, or shows what is missing. Mind maps and flashcards come from the same documents.
 - **Nothing changes silently.** Every change is one numbered commit plus one numbered history entry, and after the skeleton every commit names its use case, the methods it fills in or changes, and the tests that now pass. Changes to approved work go through a change request.
 - **Assurance, not "AI toy".** Controls drawn from ISO/IEC 27001:2022 Annex A and SOC 2, checked against OWASP ASVS and NIST SSDF, with an evidence pack per release.
 
@@ -33,14 +33,14 @@ To preview locally: `python3 -m http.server` in the repo root, then open http://
 | [templates/docs/](templates/docs/) | The `docs/` folder every DIO project starts with, each file pre-formatted |
 | [templates/.github/](templates/.github/) | Pull request template and a CI workflow that enforces DIO rules and runs security scans |
 | [tools/dio_check.py](tools/dio_check.py) | Checker for commit message format, commit order, use case, method and test lines, commit numbering and `docs/HISTORY.md` entries |
-| [tools/dio_knowledge.py](tools/dio_knowledge.py) | Project knowledge: builds a generated SQLite database from a project's documents and commits, and answers `search`, `impact` (what a change affects) and `gaps` (what is missing) |
+| [tools/dio_knowledge.py](tools/dio_knowledge.py) | Project knowledge: builds a generated SQLite database from a project's documents and commits, and answers `search`, `impact` (what a change affects) and `gaps` (what is missing); `map` and `cards` give a mind map and flashcards, and `view` puts all of it on one offline page, using [tools/dio_view.html](tools/dio_view.html) |
 | [index.html](index.html), [assets/](assets/), [vercel.json](vercel.json) | The website and prompt builder; `assets/prompt.js` builds the prompt, `assets/vendor/` holds pinned copies of marked and DOMPurify |
 | [HISTORY.md](HISTORY.md) | This repo's own update history, kept by DIO's rules |
 
 ## Adopt DIO in a project
 
 1. Copy `templates/docs/` into the project as `docs/`.
-2. Copy `templates/.github/` into the project's `.github/`, and `tools/dio_check.py` and `tools/dio_knowledge.py` into `tools/`.
+2. Copy `templates/.github/` into the project's `.github/`, and `tools/dio_check.py`, `tools/dio_knowledge.py` and `tools/dio_view.html` into `tools/`.
 3. Open `templates/project-instructions.md`, pick the profile block for the project type, fill in the stack, and paste it into the assistant's instructions (or save it as `CLAUDE.md` at the repo root).
 4. Make the first commit by the update method: `#1 [DESIGN] Adopt Developer is Owner`, with entry `U-001` in `docs/HISTORY.md` (replace `YYYY-MM-DD` with the date). Optionally install the checker as a commit-msg hook: `python tools/dio_check.py --message-file "$1"`.
 5. Start Phase 1: requirements.

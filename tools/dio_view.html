@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>{{name}}: project knowledge</title>
+<style>
+:root { color-scheme: light dark; --bg: #fff; --ink: #1c1f23; --quiet: #5b6470; --line: #cdd3da; --soft: #f3f5f7; --accent: #1f5fbf; --on-accent: #fff; }
+@media (prefers-color-scheme: dark) { :root { --bg: #15181c; --ink: #e8eaed; --quiet: #a3abb5; --line: #3c444d; --soft: #20252b; --accent: #8ab4f8; --on-accent: #10151b; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 17px; margin: 0; } h2 { font-size: 17px; margin: 0 0 4px; overflow-wrap: anywhere; } h3 { font-size: 13px; margin: 16px 0 4px; color: var(--quiet); }
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
+button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; text-align: left; }
+button:hover { background: var(--soft); }
+button[aria-current="page"], button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+input[type="search"] { width: 100%; }
+.layout { display: flex; align-items: flex-start; }
+main { flex: 1; min-width: 0; padding: 20px; }
+aside { width: 340px; flex: none; padding: 20px; border-left: 1px solid var(--line); min-height: calc(100vh - 58px); }
+aside[hidden] { display: none; }
+.quiet { color: var(--quiet); font-size: 13px; overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+.hit { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.hit summary { cursor: pointer; font-weight: 600; } .hit p { margin: 2px 0 0; } .hit .quiet { display: block; font-weight: 400; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, monospace; background: var(--soft); padding: 12px; border-radius: 6px; }
+.link { display: inline; border: 0; padding: 0; color: var(--accent); overflow-wrap: anywhere; } .link:hover { background: none; text-decoration: underline; }
+a { color: var(--accent); }
+ul { margin: 0; padding-left: 18px; }
+.map { overflow-x: auto; padding-bottom: 20px; }
+.map ul { list-style: none; padding: 0; margin: 0; position: relative; }
+.map li { display: flex; align-items: center; position: relative; padding: 4px 0 4px 24px; }
+.map li > ul { margin-left: 24px; }
+.map li > ul::before { content: ""; position: absolute; left: -24px; top: 50%; width: 24px; border-top: 1px solid var(--line); }
+.map li li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+.map li li::after { content: ""; position: absolute; left: 0; top: 50%; width: 24px; border-top: 1px solid var(--line); }
+.map li li:first-child::before { top: 50%; } .map li li:last-child::before { bottom: 50%; } .map li li:only-child::before { display: none; }
+.node { display: flex; flex: none; max-width: 300px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); overflow: hidden; }
+.node > * { border: 0; border-radius: 0; padding: 5px 10px; overflow-wrap: anywhere; } .node .toggle { border-left: 1px solid var(--line); color: var(--quiet); }
+.node.group { background: var(--soft); font-weight: 600; } .node.root { border: 2px solid var(--accent); font-weight: 600; }
+.card { max-width: 640px; border: 1px solid var(--line); border-radius: 10px; padding: 24px; margin-bottom: 16px; }
+.card .question { font-size: 19px; font-weight: 600; margin: 8px 0 16px; } .card .answer { white-space: pre-line; font-size: 16px; }
+@media (max-width: 800px) { .layout { flex-direction: column-reverse; align-items: stretch; } aside { width: auto; min-height: 0; border-left: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header><h1>{{name}}</h1><nav id="nav" aria-label="Views"></nav></header>
+<div class="layout"><main id="main" tabindex="-1"></main><aside id="panel" aria-label="Selected item" hidden></aside></div>
+<script type="application/json" id="data">{{data}}</script>
+<script>
+"use strict";
+// Generated page: document text is only ever set as text, never as HTML.
+const data = JSON.parse(document.getElementById("data").textContent);
+const main = document.getElementById("main"), panel = document.getElementById("panel"), nav = document.getElementById("nav");
+
+function el(tag, props, ...children) {
+  const node = Object.assign(document.createElement(tag), props || {});
+  node.append(...children.filter((c) => c !== null));
+  return node;
+}
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function source(where) {
+  if (where === "git") return el("p", { className: "quiet" }, "Commit message");
+  const file = where.replace(/:\d+$/, "");
+  const link = el("a", { href: "../" + file.split("/").map(encodeURIComponent).join("/") }, where);
+  return el("p", { className: "quiet" }, link);
+}
+
+// --- one item ---
+function openItem(id) {
+  const item = data.items[id];
+  if (!item) return;
+  const text = data.sections.find((s) =>
+    item.where === "git" ? s.file === "git" && s.heading.startsWith(id + " ")
+      : `${s.file}:${s.line}` === item.where);
+  const affects = Object.entries(item.affects).flatMap(([kind, ids]) => [
+    el("h3", {}, kind[0].toUpperCase() + kind.slice(1)),
+    el("ul", {}, ...ids.map((i) => el("li", {}, itemLink(i)))),
+  ]);
+  panel.replaceChildren(
+    el("div", { className: "row" }, el("button", { type: "button", onclick: () => { panel.hidden = true; } }, "Close"),
+      data.maps[id] ? el("button", { type: "button", onclick: () => show("map", id) }, "Open mind map") : null),
+    el("h2", {}, id), el("p", { style: "margin:0" }, item.title), el("p", { className: "quiet", style: "margin:0" }, item.kind), source(item.where),
+    ...(text ? [el("pre", {}, text.body.trim())] : []),
+    el("h2", { style: "margin-top:16px" }, "Linked items"),
+    ...(affects.length ? affects : [el("p", { className: "quiet" }, "None recorded.")]));
+  panel.hidden = false;
+  panel.scrollIntoView({ block: "nearest" });
+}
+function itemLink(id) {
+  const item = data.items[id];
+  const title = item && !["method", "class", "test", "entity"].includes(item.kind) ? " " + item.title : "";
+  return el("button", { type: "button", className: "link", onclick: () => openItem(id) }, id + title);
+}
+
+// --- search ---
+function find(words) {
+  const terms = (words.match(/"[^"]+"|[^\s"]+/g) || []).map((t) => t.replace(/"/g, "").toLowerCase()).filter(Boolean);
+  if (!terms.length) return { items: [], sections: [] };
+  const has = (text) => terms.every((t) => text.toLowerCase().includes(t));
+  const items = Object.keys(data.items).filter((id) => has(id + " " + data.items[id].title));
+  const sections = data.sections.filter((s) => has(s.heading + "\n" + s.body))
+    .sort((a, b) => has(b.heading) - has(a.heading));
+  return { items, sections, first: terms[0] };
+}
+let query = "";
+function showSearch() {
+  const box = el("input", { type: "search", value: query, placeholder: "Words, an ID, a class or a \"whole phrase\"", ariaLabel: "Search" });
+  const results = el("div", { ariaLive: "polite" });
+  const run = () => {
+    query = box.value;
+    const { items, sections, first } = find(query);
+    if (!query.trim()) {
+      results.replaceChildren(el("p", { className: "quiet" }, `${plural(Object.keys(data.items).length, "item")} and ${plural(data.sections.length, "section")} to search.`));
+      return;
+    }
+    const shown = sections.slice(0, 50);
+    results.replaceChildren(
+      el("p", { className: "quiet" }, `${plural(items.length, "item")}, ${plural(sections.length, "section")}` + (sections.length > 50 ? ", first 50 sections shown" : "")),
+      el("ul", {}, ...items.slice(0, 20).map((id) => el("li", {}, itemLink(id)))),
+      ...shown.map((s) => {
+        const flat = s.body.replace(/\s+/g, " "), at = Math.max(0, flat.toLowerCase().indexOf(first) - 60);
+        return el("details", { className: "hit" }, el("summary", {}, s.heading,
+            el("span", { className: "quiet" }, `${s.file === "git" ? "commit" : s.file} · ${flat.slice(at, at + 180)}`)),
+          el("pre", {}, s.body.trim()), source(s.file === "git" ? "git" : `${s.file}:${s.line}`));
+      }));
+  };
+  box.addEventListener("input", run);
+  main.replaceChildren(el("div", { className: "row" }, box), results);
+  run();
+  box.focus();
+}
+
+// --- mind map ---
+function branch(node, depth, openTo) {
+  const children = node.children.length ? el("ul", { hidden: depth >= openTo }, ...node.children.map((c) => branch(c, depth + 1, openTo))) : null;
+  const canOpen = data.items[node.id];
+  const name = canOpen ? el("button", { type: "button", onclick: () => openItem(node.id) }, node.label) : el("span", {}, node.label);
+  let toggle = null;
+  if (children) {
+    const draw = () => {
+      toggle.textContent = children.hidden ? `+${node.children.length}` : "−";
+      toggle.ariaExpanded = String(!children.hidden);
+      toggle.ariaLabel = `${children.hidden ? "Open" : "Close"} ${node.label}`;
+    };
+    toggle = el("button", { type: "button", className: "toggle", onclick: () => { children.hidden = !children.hidden; draw(); } });
+    draw();
+  }
+  return el("li", {}, el("div", { className: `node${depth ? "" : " root"}${depth && node.kind === "group" ? " group" : ""}` }, name, toggle), children);
+}
+function showMap(id) {
+  const pick = el("select", { ariaLabel: "Mind map of" }, el("option", { value: "" }, "Whole project"),
+    ...Object.keys(data.maps).map((u) => el("option", { value: u }, `${u} ${data.items[u].title}`)));
+  pick.value = id || "";
+  const holder = el("div", { className: "map" });
+  const draw = (openTo) => holder.replaceChildren(el("ul", {}, branch(pick.value ? data.maps[pick.value] : { ...data.overview, label: data.name }, 0, openTo)));
+  pick.addEventListener("change", () => draw(2));
+  main.replaceChildren(el("div", { className: "row" }, pick,
+    el("button", { type: "button", onclick: () => draw(99) }, "Open all"), el("button", { type: "button", onclick: () => draw(1) }, "Close all")), holder);
+  draw(2);
+}
+
+// --- flashcards ---
+const key = "dio-known:" + data.name;
+let known;
+try { known = new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { known = new Set(); }
+function remember() {
+  try { localStorage.setItem(key, JSON.stringify([...known])); } catch { /* storage is off: progress lasts until the page closes */ }
+}
+let deck = "", queue = [];
+function showCards() {
+  const decks = [...new Set(data.cards.map((c) => c.deck))];
+  const pick = el("select", { ariaLabel: "Deck" }, el("option", { value: "" }, "All cards"), ...decks.map((d) => el("option", { value: d }, d[0].toUpperCase() + d.slice(1))));
+  pick.value = deck;
+  const area = el("div", {});
+  const inDeck = () => data.cards.filter((c) => !deck || c.deck === deck);
+  const start = () => { queue = inDeck().filter((c) => !known.has(c.id)); draw(); };
+  const draw = () => {
+    const all = inDeck(), progress = el("p", { className: "quiet" }, `${all.filter((c) => known.has(c.id)).length} of ${all.length} known`);
+    if (!queue.length) { area.replaceChildren(progress, el("p", {}, all.length ? "You know every card in this deck." : "No cards yet. They come from approved requirements, use cases, queries and classes.")); return; }
+    const card = queue[0];
+    const reveal = el("button", { type: "button", className: "primary" }, "Show answer");
+    const box = el("div", { className: "card" }, el("span", { className: "quiet" }, card.deck), el("p", { className: "question" }, card.question), reveal);
+    const next = (yes) => { queue.shift(); if (yes) { known.add(card.id); remember(); } else queue.push(card); draw(); area.querySelector("button")?.focus(); };
+    reveal.addEventListener("click", () => {
+      const yes = el("button", { type: "button", className: "primary", onclick: () => next(true) }, "I knew it");
+      reveal.replaceWith(el("p", { className: "answer" }, card.answer), source(card.where),
+        el("div", { className: "row", style: "margin:16px 0 0" }, yes, el("button", { type: "button", onclick: () => next(false) }, "Ask me again"),
+          el("button", { type: "button", onclick: () => openItem(card.item) }, "Open " + card.item)));
+      yes.focus();
+    });
+    area.replaceChildren(progress, box);
+  };
+  pick.addEventListener("change", () => { deck = pick.value; start(); });
+  main.replaceChildren(el("div", { className: "row" }, pick,
+    el("button", { type: "button", onclick: () => { inDeck().forEach((c) => known.delete(c.id)); remember(); start(); } }, "Start again")), area);
+  start();
+}
+
+// --- gaps ---
+function showGaps() {
+  main.replaceChildren(el("p", {}, data.gaps.length ? `${plural(data.gaps.length, "gap")} to close, or to name when asking for the next gate.` : "No gaps found."),
+    ...data.gaps.map((g) => el("div", { className: "hit" }, el("strong", {}, g.gap), source(g.where))));
+}
+
+const views = { search: ["Search", showSearch], map: ["Mind map", showMap], cards: ["Flashcards", showCards], gaps: [`Gaps (${data.gaps.length})`, showGaps] };
+function show(name, argument) {
+  for (const b of nav.children) b.toggleAttribute("aria-current", false);
+  nav.querySelector(`[data-view="${name}"]`).setAttribute("aria-current", "page");
+  views[name][1](argument);
+}
+for (const [name, [label]] of Object.entries(views)) {
+  const b = el("button", { type: "button", onclick: () => show(name) }, label);
+  b.dataset.view = name;
+  nav.append(b);
+}
+show("search");
+</script>
+</body>
+</html>

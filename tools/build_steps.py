@@ -135,7 +135,7 @@ def render(spec: dict) -> str:
             out += ["", "Do not start the next phase until the approval is recorded in `docs/HISTORY.md`."]
 
     titles = {"update": "Update method (every change)", "change_request": "Change request method", "bug": "Bug method",
-              "knowledge": "Project knowledge (search, impact, gaps)"}
+              "knowledge": "Project knowledge (search, impact, gaps, mind map, flashcards)"}
     for key, m in spec["methods"].items():
         out += ["", f"## {titles.get(key, key)}", "", f"**When:** {m['when']}", ""]
         out += [f"{i}. {s}" for i, s in enumerate(m["steps"], 1)]

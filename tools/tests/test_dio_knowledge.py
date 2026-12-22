@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import shutil
 import subprocess
@@ -264,3 +266,135 @@ def test_main_search_and_build(repo, capsys):
     assert dk.main(["--repo", str(repo), "build"]) == 0
     assert dk.main(["--repo", str(repo), "search", "borrow", "book"]) == 0
     assert "docs/use-cases.md:" in capsys.readouterr().out
+
+
+# --- mind map ----------------------------------------------------------------
+
+
+def labels(node):
+    return [child["label"] for child in node["children"]]
+
+
+def child(node, start):
+    return next(c for c in node["children"] if c["label"].startswith(start))
+
+
+def test_map_overview_goes_from_requirement_to_story_to_use_case(repo):
+    tree = dk.mind_map(dk.build(repo))
+    requirements = child(tree, "Requirements")
+    assert labels(requirements) == ["REQ-001 Borrow a book", "REQ-002 List loans", "REQ-003 Print loans (not planned)"]
+    assert labels(child(requirements, "REQ-001")) == ["US-001 Borrow a book"]
+    assert labels(child(child(requirements, "REQ-001"), "US-001")) == ["UC-001 Borrow a book"]
+    assert labels(child(tree, "Queries")) == ["Q-001"]
+
+
+def test_map_overview_keeps_stories_and_use_cases_nothing_covers(repo):
+    edit(repo, "docs/user-stories.md", "**Covers:** REQ-002", "**Covers:**")
+    edit(repo, "docs/use-cases.md", "US-002, REQ-002", "")
+    tree = dk.mind_map(dk.build(repo))
+    assert labels(child(tree, "Not connected")) == ["UC-002 List my loans", "US-002 See my loans"]
+
+
+def test_map_use_case_goes_from_step_to_method_to_test(repo):
+    tree = dk.mind_map(dk.build(repo), "UC-001")
+    assert tree["label"] == "UC-001 Borrow a book"
+    assert labels(tree) == ["Covers", "Data", "Steps", "Other methods", "Commits"]
+    step = child(child(tree, "Steps"), "7 ")
+    assert labels(step) == ["ILoanRepository.add"]
+    assert labels(step["children"][0]) == ["test_add__normal"]
+    assert labels(child(tree, "Commits")) == ["#3 Failing tests for Borrow a book", "#5 Implement borrowing"]
+
+
+def test_map_other_items_show_what_they_are_linked_to(repo):
+    tree = dk.mind_map(dk.build(repo), "loan")
+    assert labels(child(tree, "Use cases")) == ["UC-001 Borrow a book", "UC-002 List my loans"]
+
+
+# --- flashcards --------------------------------------------------------------
+
+
+def cards(repo):
+    return {c.question: c.answer for c in dk.flashcards(dk.build(repo))}
+
+
+def test_cards_repeat_facts_from_the_documents(repo):
+    found = cards(repo)
+    assert found["What must be true for REQ-001 (Borrow a book)?"] == "The system shall lend an available book to a member."
+    assert found["How do we know that REQ-001 (Borrow a book) is met?"] == "A loan exists after borrowing"
+    assert found["UC-001 (Borrow a book): what happens in E1, book already lent?"] == "the system refuses and names the due date"
+    assert found["What are the steps of UC-001 (Borrow a book)?"] == "1. The member asks to borrow a book.\n2. The system records the loan."
+    assert found["Q-001: May a member borrow a book that is already lent?"] == "No, show a refusal."
+    assert found["Who may see loan, and how is it classified?"] == "Classification: confidential · Access policy: the member and librarians"
+    assert found["Why does LoanServiceFactory exist?"] == "Lets the implementation be swapped without changing its callers"
+    assert found["What can ILoanService.borrow raise?"] == "AlreadyLentError"
+
+
+def test_cards_leave_out_retired_requirements_and_empty_facts(repo):
+    found = cards(repo)
+    assert not any("REQ-003" in q for q in found)
+    assert "What can IBookRepository.get raise?" not in found
+    assert not any("Router exist" in q for q in found)
+
+
+def test_cards_read_an_answer_that_wraps_over_lines(repo):
+    edit(repo, "docs/queries.md", "No, show a refusal.", "No, show a refusal\n  and the due date.")
+    assert cards(repo)["Q-001: May a member borrow a book that is already lent?"] == "No, show a refusal and the due date."
+
+
+def test_cards_id_changes_only_when_the_fact_changes(repo):
+    before = {c.id for c in dk.flashcards(dk.build(repo))}
+    edit(repo, "docs/use-cases.md", "names the due date", "names the borrower")
+    after = {c.id for c in dk.flashcards(dk.build(repo))}
+    assert len(before) == len(after) and len(before - after) == 1
+
+
+def test_cards_unedited_templates_give_none(tmp_path):
+    shutil.copytree(TOOLS.parent / "templates" / "docs", tmp_path / "docs")
+    assert dk.flashcards(dk.build(tmp_path)) == []
+
+
+# --- offline page ------------------------------------------------------------
+
+
+def page_data(html):
+    return json.loads(html.split('<script type="application/json" id="data">')[1].split("</script>")[0])
+
+
+def test_view_page_holds_everything_and_needs_no_network(repo):
+    html = dk.page(dk.build(repo), "library")
+    data = page_data(html)
+    assert set(data) == {"name", "items", "sections", "overview", "maps", "cards", "gaps"}
+    assert "UC-001" in data["maps"] and data["items"]["UC-001"]["affects"]["requirement"] == ["REQ-001"]
+    assert "http://" not in html.replace("http://www.w3.org", "") and "https://" not in html
+    assert "default-src 'none'" in html
+
+
+def test_view_text_cannot_end_the_script_or_become_html(repo):
+    edit(repo, "docs/queries.md", "No, show a refusal.", "No </script><img src=x onerror=alert(1)>")
+    html = dk.page(dk.build(repo), "</title><b>")
+    assert "<img" not in html and "</title><b>" not in html
+    assert any("</script><img" in c["answer"] for c in page_data(html)["cards"])
+
+
+def test_view_leaves_out_security_documents_unless_asked(repo):
+    (repo / "docs/security").mkdir()
+    (repo / "docs/security/risk-register.md").write_text("# Risks\n\nzebra\n")
+    (repo / "docs/security/incidents.md").write_text("# Incidents\n\n## INC-001: Giraffe leak\n\n- **Follow-up:** BUG-009\n")
+    db = dk.build(repo)
+    html = dk.page(db, "library")
+    assert "zebra" not in html and "Giraffe" not in html and "docs/security/" not in html and "INC-001" not in html
+    full = dk.page(db, "library", security=True)
+    assert "zebra" in full and "Giraffe" in full
+
+
+def test_main_map_cards_and_view(repo, capsys):
+    assert dk.main(["--repo", str(repo), "map", "UC-001"]) == 0
+    assert "    7 add(loan: Loan)\n      ILoanRepository.add\n        test_add__normal\n" in capsys.readouterr().out
+    assert dk.main(["--repo", str(repo), "map", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["children"]
+    assert dk.main(["--repo", str(repo), "cards", "--csv"]) == 0
+    rows = list(csv.reader(io.StringIO(capsys.readouterr().out)))
+    assert ["What can ILoanService.borrow raise?", "AlreadyLentError", "method"] in rows
+    assert dk.main(["--repo", str(repo), "view"]) == 0
+    assert (repo / ".dio" / "knowledge.html").exists()
+    assert git(repo, "status", "--porcelain").stdout == ""

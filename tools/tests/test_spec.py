@@ -99,3 +99,5 @@ def test_adoption_guides_name_both_tools():
     for path in ("README.md", "assets/app.js", "templates/.github/workflows/dio-checks.yml"):
         text = (ROOT / path).read_text(encoding="utf-8")
         assert "tools/dio_check.py" in text and "tools/dio_knowledge.py" in text, path
+    for path in ("README.md", "assets/app.js"):
+        assert "tools/dio_view.html" in (ROOT / path).read_text(encoding="utf-8"), path

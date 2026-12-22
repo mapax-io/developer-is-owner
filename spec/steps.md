@@ -2,7 +2,7 @@
 
 <!-- Generated from spec/dio.json by tools/build_steps.py. Do not edit by hand. -->
 
-**Version:** U-008 · 2026-12-22
+**Version:** U-009 · 2026-12-22
 
 > A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.
 
@@ -562,15 +562,16 @@ History heading: `## U-<n> · <YYYY-MM-DD> · Commit #<N>`
 | NIST SSDF (SP 800-218) | RV.2 Remediate; RV.3 Root cause | Every bug gets a test and a cause. |
 | ISO/IEC 27001:2022 Annex A | 5.24-5.27 Incident management | Incidents end in a BUG or CR. |
 
-## Project knowledge (search, impact, gaps)
+## Project knowledge (search, impact, gaps, mind map, flashcards)
 
-**When:** Finding something in the project, planning a change, or checking what is missing. The tool builds .dio/knowledge.db from docs/ and the commit messages on every run.
+**When:** Finding something in the project, planning a change, checking what is missing, or learning the project. The tool builds .dio/knowledge.db from docs/ and the commit messages on every run.
 
 1. Search before drafting: python tools/dio_knowledge.py search <words>; read the sections it names.
 2. Before changing a requirement, use case, entity, class, method or test: python tools/dio_knowledge.py impact <ID or name>.
 3. Before a gate and in the finish checks: python tools/dio_knowledge.py gaps. Close each gap or name it to the developer. Add --strict in CI to block on gaps.
-4. Correct a wrong answer in the document it came from; the database is generated, ignored by git and never edited.
-5. Never publish .dio/: it copies the project's documents, including risks and threat models.
+4. To see how things connect: python tools/dio_knowledge.py map <UC ID>, or map alone for the whole project. To learn or review: cards. To browse all of it on one offline page: view. Maps and cards only repeat approved documents; never write your own.
+5. Correct a wrong answer in the document it came from; the database is generated, ignored by git and never edited.
+6. Never publish .dio/: it copies the project's documents, including risks and threat models. The offline page leaves out docs/security/ unless --include-security is given.
 
 | Standard | Control | What to do |
 |---|---|---|

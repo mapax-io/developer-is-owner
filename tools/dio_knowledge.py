@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Developer is Owner (DIO) project knowledge: search, impact and gaps.
+"""Developer is Owner (DIO) project knowledge: search, impact, gaps, mind map and flashcards.
 
 Reads the approved Markdown documents and the commit messages, and builds one
 SQLite file, ``.dio/knowledge.db``, holding every item, the links between items
@@ -11,15 +11,21 @@ Usage:
     python tools/dio_knowledge.py search restore backup # find sections and commits
     python tools/dio_knowledge.py impact UC-004         # what a change to this item affects
     python tools/dio_knowledge.py gaps                  # what is missing; --strict fails if anything is
+    python tools/dio_knowledge.py map UC-004            # mind map of one item, or of the project without one
+    python tools/dio_knowledge.py cards --csv           # flashcards, for apps such as Anki
+    python tools/dio_knowledge.py view                  # all of it as one offline page, .dio/knowledge.html
 
 An item is an ID (REQ-001, UC-004, #27), a class, a method (ISearchService.search),
 an entity or a test. Items are read only from docs/ (and a root HISTORY.md or
 BUGS.md); every other Markdown file git knows is searchable. Needs dio_check.py
-beside it and nothing outside Python's standard library.
+and, for view, dio_view.html beside it, and nothing outside Python's standard library.
 """
 from __future__ import annotations
 
 import argparse
+import csv
+import hashlib
+import html
 import json
 import re
 import sqlite3
@@ -37,6 +43,8 @@ HEADING_RE = re.compile(r"^#{1,6} +(.*)$")
 FIELD_RE = re.compile(r"^(?:- )?\*\*(.+?):?\*\*:?\s*(.*)$")
 PARTICIPANT_RE = re.compile(r"^\s*(?:create )?(participant|actor) (\S+)(?: as (.+?))?\s*$")
 MESSAGE_RE = re.compile(r"^\s*(\w+)\s*(--?>>?|--?x|--?\))\s*[+-]?(\w+)\s*:\s*(.+?)\s*$")
+FLOW_RE = re.compile(r"^- ([AE]\d+)\b\s*(?:\([^)]*\))?\s*:\s*(.+)$")
+NUMBERED_RE = re.compile(r"^\d+\. ")
 TEST_RE = re.compile(r"^test_(.+?)__")
 
 KINDS = {"REQ": "requirement", "US": "story", "UC": "use case", "Q": "query", "CR": "change request", "BUG": "bug", "INC": "incident"}
@@ -47,6 +55,7 @@ SCHEMA = """
 CREATE TABLE item (id TEXT PRIMARY KEY, kind TEXT, title TEXT, file TEXT, line INTEGER);
 CREATE TABLE link (src TEXT, rel TEXT, dst TEXT, file TEXT, line INTEGER, UNIQUE (src, rel, dst));
 CREATE INDEX link_dst ON link (dst, rel);
+CREATE TABLE card (id TEXT PRIMARY KEY, deck TEXT, question TEXT, answer TEXT, item TEXT, file TEXT, line INTEGER);
 CREATE TABLE problem (message TEXT, file TEXT, line INTEGER);
 CREATE VIRTUAL TABLE section USING fts5 (heading, body, file UNINDEXED, line UNINDEXED, tokenize = 'porter unicode61');
 """
@@ -70,6 +79,16 @@ class Row:
     cells: dict[str, str]
 
 
+@dataclass(frozen=True)
+class Card:
+    id: str
+    deck: str
+    question: str
+    answer: str
+    item: str
+    where: str
+
+
 # --- reading Markdown --------------------------------------------------------
 
 
@@ -88,6 +107,10 @@ def first_name(cell: str) -> str:
     return next(iter(names(cell)), "")
 
 
+def named(id_: str, title: str) -> str:
+    return f"{id_} ({title})" if title else id_
+
+
 def is_placeholder(text: str) -> bool:
     return not text.strip() or text.strip().startswith("<")
 
@@ -103,6 +126,23 @@ def sections(text: str) -> list[tuple[int, str, list[str]]]:
             found.append((number, line, []))
         found[-1][2].append(line)
     return [s for s in found if any(line.strip() for line in s[2])]
+
+
+def logical_lines(lines: list[str], start: int) -> list[tuple[int, str]]:
+    """Join a wrapped line to the one it continues, so a fact is never cut off half way."""
+    joined: list[tuple[int, str]] = []
+    fenced = open_line = False
+    for number, line in enumerate(lines, start):
+        text = line.strip()
+        if text.startswith("```"):
+            fenced = not fenced
+        starts_new = fenced or not text or re.match(r"[-*+|#>`]|\d+\. ", text)
+        if starts_new or not open_line:
+            joined.append((number, text))
+        else:
+            joined[-1] = (joined[-1][0], f"{joined[-1][1]} {text}")
+        open_line = bool(text) and not fenced and text[0] not in "|#`"
+    return joined
 
 
 class Builder:
@@ -124,8 +164,13 @@ class Builder:
     def problem(self, message: str, line: int) -> None:
         self.db.execute("INSERT INTO problem VALUES (?, ?, ?)", (message, self.file, line))
 
-    def targets(self, src: str, rel: str) -> list[str]:
-        return [r[0] for r in self.db.execute("SELECT dst FROM link WHERE src = ? AND rel = ? ORDER BY rowid", (src, rel))]
+    def card(self, deck: str, item: str, question: str, answer: str, line: int) -> None:
+        """A flashcard repeats one fact; its ID changes with the fact, so a changed fact is asked again."""
+        answer = answer.strip()
+        if is_placeholder(answer) or answer in ("...", "-") or answer.lower() == "none":
+            return
+        id_ = hashlib.sha256(f"{question}\n{answer}".encode()).hexdigest()[:12]
+        self.db.execute("INSERT OR IGNORE INTO card VALUES (?, ?, ?, ?, ?, ?, ?)", (id_, deck, question, answer, item, self.file, line))
 
     def rows(self, text: str, first_column: str) -> list[Row]:
         """Rows of every table whose first header cell is first_column; a row with the wrong width is a problem."""
@@ -160,6 +205,10 @@ class Builder:
             self.item(id_, "requirement", row.cells.get("Title", ""), row.line)
             if row.cells.get("Status") == "Retired" or row.cells.get("Priority", "").startswith("Won"):
                 self.link(id_, "is", "not planned", row.line)
+                continue
+            label = named(id_, row.cells.get("Title", ""))
+            self.card("requirement", id_, f"What must be true for {label}?", statement, row.line)
+            self.card("requirement", id_, f"How do we know that {label} is met?", row.cells.get("Acceptance criterion", ""), row.line)
 
     def id_sections(self, text: str) -> None:
         """Stories, use cases, queries, change requests, bugs and incidents: one '## ID: title' section each."""
@@ -170,8 +219,10 @@ class Builder:
                 continue  # not an ID, or an unedited template section
             id_ = match[1]
             self.item(id_, KINDS[id_.split("-")[0]], match[2].strip(), start)
-            for number, line in enumerate(lines, start):
-                field = FIELD_RE.match(line.strip())
+            readable = logical_lines(lines, start)
+            self.section_cards(id_, match[2].strip(), readable)
+            for number, line in readable:
+                field = FIELD_RE.match(line)
                 if not field:
                     continue
                 if field[1] in fields:
@@ -182,13 +233,42 @@ class Builder:
                         if not is_placeholder(entity):
                             self.link(id_, "touches", entity, number)
 
+    def section_cards(self, id_: str, title: str, lines: list[tuple[int, str]]) -> None:
+        label, kind = named(id_, title), KINDS[id_.split("-")[0]]
+        values = {m[1]: (m[2], number) for number, line in lines if (m := FIELD_RE.match(line))}
+        if kind == "query" and "Question" in values and "Answer" in values:
+            self.card(kind, id_, f"{id_}: {values['Question'][0]}", *values["Answer"])
+        elif kind == "bug" and "Cause" in values:
+            self.card(kind, id_, f"What caused {label}?", *values["Cause"])
+        elif kind == "incident" and "Root cause" in values:
+            self.card(kind, id_, f"What caused {label}?", *values["Root cause"])
+        elif kind == "use case":
+            steps, in_main = [], False
+            for number, line in lines:
+                if field := FIELD_RE.match(line):
+                    in_main = field[1] == "Main flow"
+                elif in_main and NUMBERED_RE.match(line) and not line.endswith(". ..."):
+                    steps.append((line, number))
+                elif flow := FLOW_RE.match(line):
+                    when, arrow, response = re.sub("→", "->", flow[2]).partition("->")
+                    if arrow and not is_placeholder(when):
+                        self.card(kind, id_, f"{label}: what happens in {flow[1]}, {when.strip()}?", response, number)
+                    elif not arrow and flow[1].startswith("A"):
+                        self.card(kind, id_, f"{label}: what happens in alternate flow {flow[1]}?", flow[2], number)
+            if steps:
+                self.card(kind, id_, f"What are the steps of {label}?", "\n".join(line for line, _ in steps), steps[0][1])
+
     def data_design(self, text: str) -> None:
         in_specs = False
-        for start, heading, _lines in sections(text):
+        for start, heading, lines in sections(text):
             if heading.startswith("## "):
                 in_specs = heading == "## Entity specs"
             elif in_specs and heading.startswith("### ") and heading != "### entity_a":
-                self.item(heading[4:].strip(" `"), "entity", "", start)
+                entity = heading[4:].strip(" `")
+                self.item(entity, "entity", "", start)
+                for number, line in logical_lines(lines, start):
+                    if line.startswith("Classification:"):
+                        self.card("entity", entity, f"Who may see {entity}, and how is it classified?", line, number)
         for row in self.rows(text, "Use case"):
             use_case = row.cells["Use case"]
             for entity, access in list(row.cells.items())[1:]:
@@ -217,8 +297,12 @@ class Builder:
             source, why = row.cells.get("Source", ""), row.cells.get("Justification (developer)", "")
             for name in names(row.cells["Class"]):
                 self.item(name, "class", row.cells.get("Kind", ""), row.line)
-                if not source.startswith("UC-") and (is_placeholder(why) or why.lower() in ("not needed", "-", "none")):
+                if source.startswith("UC-"):
+                    continue
+                if is_placeholder(why) or why.lower() in ("not needed", "-", "none"):
                     self.problem(f"{name} has no justification from the developer", row.line)
+                else:
+                    self.card("class", name, f"Why does {name} exist?", why, row.line)
         for row in self.rows(text, "From class"):
             for src in names(row.cells["From class"]):
                 for dst in names(row.cells.get("To class", "")):
@@ -230,6 +314,7 @@ class Builder:
                 continue
             self.item(method, "method", row.cells["Method"], row.line)
             self.link(method.rpartition(".")[0], "has method", method, row.line)
+            self.card("method", method, f"What can {method} raise?", row.cells.get("Raises", ""), row.line)
             if row.cells.get("From", "").startswith("UC-"):
                 self.link(method, "comes from", "a sequence step", row.line)
 
@@ -497,6 +582,122 @@ def find_gaps(db: sqlite3.Connection) -> list[tuple[str, str]]:
     return list(dict.fromkeys(found))
 
 
+def mind_map(db: sqlite3.Connection, name: str | None = None) -> dict:
+    """A tree of {id, kind, label, children}: the whole project, one use case, or what another item is linked to."""
+
+    def node(label: str, children: list[dict], id_: str = "", kind: str = "group") -> dict:
+        return {"id": id_, "kind": kind, "label": label, "children": children}
+
+    def leaf(id_: str, children: list[dict] | None = None) -> dict:
+        row = db.execute("SELECT kind, title FROM item WHERE id = ?", (id_,)).fetchone()
+        kind, title = row or ("unknown", "not defined")
+        if kind in ("class", "method", "test", "entity"):
+            title = ""
+        planned = not db.execute("SELECT 1 FROM link WHERE src = ? AND rel = 'is'", (id_,)).fetchone()
+        return node(f"{id_} {title}".strip() + ("" if planned else " (not planned)"), children or [], id_, kind)
+
+    def ids(sql: str, *args: str) -> list[str]:
+        return sorted({r[0] for r in db.execute(sql, args)}, key=natural)
+
+    def covering(target: str, prefix: str) -> list[str]:
+        return ids("SELECT src FROM link WHERE rel = 'covers' AND dst = ? AND src LIKE ?", target, prefix + "-%")
+
+    def group(label: str, children: list[dict]) -> list[dict]:
+        return [node(label, children)] if children else []
+
+    def of_kind(kind: str) -> list[str]:
+        return ids("SELECT id FROM item WHERE kind = ?", kind)
+
+    if name is None:
+        shown: set[str] = set()
+
+        def story(id_: str) -> dict:
+            use_cases = covering(id_, "UC")
+            shown.update([id_, *use_cases])
+            return leaf(id_, [leaf(u) for u in use_cases])
+
+        requirements = [leaf(r, [story(s) for s in covering(r, "US")]) for r in of_kind("requirement")]
+        loose = [leaf(u) for u in of_kind("use case") if u not in shown and not ids(
+            "SELECT dst FROM link WHERE src = ? AND rel = 'covers' AND dst LIKE 'US-%'", u)]
+        loose += [story(s) for s in of_kind("story") if s not in shown]
+        children = group("Requirements", requirements) + group("Not connected", loose)
+        for kind, label in (("query", "Queries"), ("entity", "Data"), ("change request", "Change requests"), ("bug", "Bugs"), ("incident", "Incidents")):
+            children += group(label, [leaf(i) for i in of_kind(kind)])
+        return node("Project", children)
+
+    start, kind = resolve(db, name)
+    if kind != "use case":
+        plural = {"entity": "Data", "class": "Classes", "story": "Stories"}
+        groups = impact(db, start).items()
+        return leaf(start, [node(plural.get(k, k.capitalize() + "s"), [leaf(i) for i, _t, _w in items]) for k, items in groups])
+
+    tests = set(ids("SELECT src FROM link WHERE rel = 'belongs to' AND dst = ?", start))
+
+    def method(id_: str) -> dict:
+        return leaf(id_, [leaf(t) for t in ids("SELECT src FROM link WHERE rel = 'tests' AND dst = ?", id_) if t in tests])
+
+    called: set[str] = set()
+    steps = []
+    for step in ids("SELECT dst FROM link WHERE src = ? AND rel = 'has step'", start):
+        methods = ids("SELECT dst FROM link WHERE src = ? AND rel = 'calls'", step)
+        called.update(methods)
+        title = db.execute("SELECT title FROM item WHERE id = ?", (step,)).fetchone()[0]
+        steps.append(node(f"{step.rpartition(' ')[2]} {title}", [method(m) for m in methods], step, "step"))
+    others = [m for m in ids("SELECT dst FROM link WHERE src = ? AND rel = 'delivers'", start) if m not in called]
+    linked = set(ids("SELECT src FROM link WHERE rel = 'tests'"))
+    return leaf(start, [
+        *group("Covers", [leaf(i) for i in ids("SELECT dst FROM link WHERE src = ? AND rel = 'covers'", start)]),
+        *group("Data", [leaf(i) for i in ids("SELECT dst FROM link WHERE src = ? AND rel = 'touches'", start)]),
+        *group("Steps", steps),
+        *group("Other methods", [method(m) for m in others]),
+        *group("Other tests", [leaf(t) for t in sorted(tests - linked, key=natural)]),
+        *group("Commits", [leaf(c) for c in ids("SELECT src FROM link WHERE rel = 'serves' AND dst = ? AND src LIKE '#%'", start)]),
+    ])
+
+
+def flashcards(db: sqlite3.Connection) -> list[Card]:
+    rows = db.execute("SELECT id, deck, question, answer, item, file, line FROM card ORDER BY rowid")
+    return [Card(*row[:5], place(row[5], row[6])) for row in rows]
+
+
+def without_security(db: sqlite3.Connection) -> sqlite3.Connection:
+    """A copy in memory without anything that came from docs/security/."""
+    copy = sqlite3.connect(":memory:")
+    db.backup(copy)
+    copy.execute("""DELETE FROM link WHERE src IN (SELECT id FROM item WHERE file LIKE 'docs/security/%')
+                    OR dst IN (SELECT id FROM item WHERE file LIKE 'docs/security/%')""")
+    for table in ("item", "link", "problem", "card", "section"):
+        copy.execute(f"DELETE FROM {table} WHERE file LIKE 'docs/security/%'")
+    return copy
+
+
+def page(db: sqlite3.Connection, name: str, security: bool = False) -> str:
+    """One HTML page with search, mind map, flashcards and gaps, which loads nothing from the network."""
+    if not security:
+        db = without_security(db)
+    items = {}
+    for id_, kind, title, file, line in db.execute("SELECT * FROM item WHERE kind NOT IN ('step', 'update')").fetchall():
+        affects = {k: [i for i, _title, _where in v] for k, v in impact(db, id_).items()}
+        items[id_] = {"kind": kind, "title": title, "where": place(file, line), "affects": affects}
+    data = {
+        "name": name,
+        "items": items,
+        "sections": [{"heading": h, "body": b, "file": f, "line": n} for h, b, f, n in db.execute("SELECT heading, body, file, line FROM section")],
+        "overview": mind_map(db),
+        "maps": {i: mind_map(db, i) for i, item in items.items() if item["kind"] == "use case"},
+        "cards": [asdict(c) for c in flashcards(db)],
+        "gaps": [{"gap": m, "where": w} for m, w in find_gaps(db)],
+    }
+    template = (Path(__file__).resolve().parent / "dio_view.html").read_text(encoding="utf-8")
+    safe = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    before, after = template.split("{{data}}")
+    return before.replace("{{name}}", html.escape(name)) + safe + after
+
+
+def outline(node: dict, depth: int = 0) -> str:
+    return "  " * depth + node["label"] + "\n" + "".join(outline(c, depth + 1) for c in node["children"])
+
+
 # --- command line ------------------------------------------------------------
 
 
@@ -512,7 +713,13 @@ def main(argv: list[str] | None = None) -> int:
     p_impact.add_argument("item")
     p_gaps = commands.add_parser("gaps", help="what is missing")
     p_gaps.add_argument("--strict", action="store_true", help="exit with an error when there are gaps")
-    for sub in (p_search, p_impact, p_gaps):
+    p_map = commands.add_parser("map", help="mind map of the project or of one item")
+    p_map.add_argument("item", nargs="?")
+    p_cards = commands.add_parser("cards", help="flashcards made from the documents")
+    p_cards.add_argument("--csv", action="store_true", help="print question, answer and deck as CSV")
+    p_view = commands.add_parser("view", help="write everything as one offline page, .dio/knowledge.html")
+    p_view.add_argument("--include-security", action="store_true", help="also include docs/security/")
+    for sub in (p_search, p_impact, p_gaps, p_map, p_cards):
         sub.add_argument("--json", action="store_true", help="print JSON for tools and AI assistants")
     args = parser.parse_args(argv)
 
@@ -543,6 +750,25 @@ def main(argv: list[str] | None = None) -> int:
                         print(f"  {label}  ({where})")
                 if not groups:
                     print(f"nothing is linked to {args.item}")
+        elif args.command == "map":
+            tree = mind_map(db, args.item)
+            print(json.dumps(tree, ensure_ascii=False, indent=1) if args.json else outline(tree), end="\n" if args.json else "")
+        elif args.command == "cards":
+            cards = flashcards(db)
+            if args.csv:
+                csv.writer(sys.stdout, lineterminator="\n").writerows((c.question, c.answer, c.deck) for c in cards)
+            elif args.json:
+                print(json.dumps([asdict(c) for c in cards], ensure_ascii=False, indent=1))
+            else:
+                for c in cards:
+                    print(f"Q: {c.question}\nA: {c.answer}\n   ({c.where})\n")
+                print(f"{len(cards)} card{'' if len(cards) == 1 else 's'}")
+        elif args.command == "view":
+            repo = Path(args.repo).resolve()
+            path = repo / ".dio" / "knowledge.html"
+            path.write_text(page(db, repo.name, args.include_security), encoding="utf-8")
+            print(f"wrote {path}")
+            print("docs/security/ is included" if args.include_security else "docs/security/ is left out; add --include-security to include it")
         else:
             gaps = find_gaps(db)
             if args.json:
