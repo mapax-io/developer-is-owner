@@ -18,6 +18,7 @@ Passes: <test names, all, or none>
 - [ ] If it names a use case, the commit body has the same `Fills:`, `Changes:` and `Passes:` lines
 - [ ] New entry at the top of docs/HISTORY.md naming this commit number
 - [ ] Docs match the implementation (use cases, sequence, class diagram, data design, traceability)
+- [ ] `python tools/dio_knowledge.py gaps` shows no new gap, or each one is named here
 - [ ] Tests were written first and seen failing; no test was changed to make it pass
 - [ ] All tests pass
 - [ ] No open critical/high finding from SAST, dependency, image or secret scans (or recorded in risk-register.md)

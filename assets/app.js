@@ -200,7 +200,7 @@ function showHome() {
     <h2>Adopt it in a project</h2>
     <ol>
       <li>Build your project's prompt in the <a href="#/prompt">Prompt builder</a> and paste it into your AI assistant's instructions, or save it as <code>CLAUDE.md</code>.</li>
-      <li>Copy the <a href="#/templates">templates</a> into your project: <code>templates/docs/</code> becomes <code>docs/</code>.</li>
+      <li>Copy the <a href="#/templates">templates</a> into your project: <code>templates/docs/</code> becomes <code>docs/</code>. Copy <code>tools/dio_check.py</code> and <code>tools/dio_knowledge.py</code> into <code>tools/</code>.</li>
       <li>Make the first commit <code>#1 [DESIGN] Adopt Developer is Owner</code> with history entry <code>U-001</code>.</li>
       <li>Start Phase 1 of the <a href="#/handbook">handbook</a>: requirements.</li>
     </ol>

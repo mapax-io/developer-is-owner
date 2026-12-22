@@ -1,6 +1,6 @@
 # Developer is Owner: SDLC handbook
 
-**Version:** U-007 · 2026-12-22
+**Version:** U-008 · 2026-12-22
 
 Developer is Owner (DIO) is a design-first, test-first lifecycle in which the developer approves every artifact before the next one is built, and an AI assistant only drafts and fills in what the developer has approved.
 
@@ -31,7 +31,7 @@ flowchart LR
   P10 -->|G7| Done((Released))
 ```
 
-No phase starts until the gate before it is approved by the developer. Three methods run alongside the pipeline at all times: the **update method** (§13), the **change request method** (§14) and the **bug method** (§15). Change requests and bugs re-enter the pipeline at the highest artifact they touch.
+No phase starts until the gate before it is approved by the developer. Three methods run alongside the pipeline at all times: the **update method** (§13), the **change request method** (§14) and the **bug method** (§15). The project's documents and commits can be searched and checked at any time (§18). Change requests and bugs re-enter the pipeline at the highest artifact they touch.
 
 ## 3. Roles
 
@@ -43,7 +43,7 @@ No phase starts until the gate before it is approved by the developer. Three met
 
 ## 4. Gates
 
-A gate is passed when the developer says so in writing; the approval is recorded in that update's history entry.
+Before asking for a gate, the AI runs `tools/dio_knowledge.py gaps` and lists what it finds with the open queries (§18). A gate is passed when the developer says so in writing; the approval is recorded in that update's history entry.
 
 | Gate | After | Developer checks |
 | --- | --- | --- |
@@ -194,7 +194,7 @@ Commits follow the order in §13: infrastructure, skeleton, tests, then use case
    - Done when the project builds and an empty test suite runs locally and in CI.
 2. **Skeleton:** one commit creates every interface, class, factory, DTO and model exactly as the class diagram shows. Every body raises "not implemented". Commit `#N [DESIGN] Skeleton from class diagram`.
 3. **Tests,** before any body is filled in, one commit per use case, `#N [UC-001] Failing tests for <use case>`:
-   - Unit: one test per method for the normal case and one per error flow it takes part in, named `test_<method>__<case>`.
+   - Unit: one test per method for the normal case and one per error flow it takes part in, named `test_<method>__<case>`. When two classes in the use case have a method of that name, put the class first: `test_<Class>_<method>__<case>`.
    - Use case: one test per main, alternate and error flow, scripted from the sequence diagram.
    - Every test is tagged with its use case so a use case's tests can be run alone.
    - Run them and confirm they fail; the failing count goes in the history entry.
@@ -216,7 +216,7 @@ The developer picks one use case or a named bundle ("Auth bundle: UC-001, UC-002
 **Review and merge (G6)**
 
 - One pull request per use case, titled like its commit, with the commit's `Fills:`, `Changes:` and `Passes:` lines in its description. Set the repository's squash message to the pull request title and description so the lines reach main.
-- CI runs: tests, lint, type check, migration check, `tools/dio_check.py`, SAST, dependency, image and secret scans.
+- CI runs: tests, lint, type check, migration check, `tools/dio_check.py`, `tools/dio_knowledge.py gaps`, SAST, dependency, image and secret scans.
 - The developer reviews the diff against the diagrams, then squash-merges.
 
 **Release (G7)**
@@ -233,7 +233,7 @@ Every change, docs or implementation, is one update: one commit with one running
 2. **Make the change.** If the implementation changes a use case, diagram or entity, update that document in the same change.
 3. **Write the history entry** at the top of `docs/HISTORY.md`.
 4. **Commit** `#N [IDs] summary`. IDs follow the commit order below, plus any CR / BUG / INC ID: `#27 [UC-004, CR-002] Add date filter to search`.
-5. **Finish checks:** docs match implementation, all tests pass, commit message has number and IDs (and its `Fills:`, `Changes:` and `Passes:` lines when it names a use case), history has the new entry with that commit number, `tools/dio_check.py` passes.
+5. **Finish checks:** docs match implementation, all tests pass, commit message has number and IDs (and its `Fills:`, `Changes:` and `Passes:` lines when it names a use case), history has the new entry with that commit number, `tools/dio_check.py` passes, `tools/dio_knowledge.py gaps` shows no new gap.
 
 **Commit order**
 
@@ -291,7 +291,7 @@ Any change to approved work starts as a change request in `docs/change-requests.
 
 Fields: ID, raised (date, who, why), type (new requirement / changed requirement / design change / removal), impact (every REQ, US, UC, entity, diagram, method and test touched), risk and effort, decision by the developer with date, delivered in (commits and U numbers).
 
-1. Anyone raises the CR; the AI drafts the impact analysis.
+1. Anyone raises the CR; the AI drafts the impact analysis, starting from `tools/dio_knowledge.py impact <ID>` for each item the change touches (§18) and adding what the links cannot show.
 2. The developer approves, rejects or defers it. Rejected and deferred CRs stay in the file.
 3. If approved, walk down: REQ (and query if needed) → US → UC → data design → sequence → class diagram → skeleton signatures.
 4. Tests are added or changed first and seen failing; the developer approves them.
@@ -362,6 +362,7 @@ docs/
   HISTORY.md            U-xxx, newest first
   security/             asvs-map, threat-models/, risk-register, suppliers, incidents, compliance-matrix
   evidence/<version>/   evidence pack per release
+.dio/                   generated project knowledge, ignored by git (§18)
 ```
 
 **Traceability matrix** (`docs/traceability.md`), updated in every commit that changes a link. A blank cell is a gap to close before the next gate.
@@ -369,3 +370,25 @@ docs/
 | REQ | US | UC | Entities | Sequence | Methods | Tests | Commits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | REQ-004 | US-007 | UC-003 | documents, search_history | UC-003.md | ISearchService.search | test_search__normal | #18, #22 |
+
+List method and test names in full, separated by commas: §18 reads the matrix to know which tests belong to which use case.
+
+## 18. Project knowledge
+
+Everything in a DIO project is already connected by its IDs, tables and commit messages. `tools/dio_knowledge.py` reads them and builds one SQLite file, `.dio/knowledge.db`, with every item, the links between items and a full-text index, so a project can be searched and questioned as a whole. It needs only Python and `tools/dio_check.py`.
+
+| Command | Answers | Use it |
+| --- | --- | --- |
+| `search <words>` | Which sections and commits mention this? | Before drafting anything, to find what already exists |
+| `impact <item>` | What may a change to this requirement, use case, entity, class, method or test affect? | When drafting a change request, and before editing a method that several use cases share |
+| `gaps` | What is missing or does not match? | Before asking for a gate, in the finish checks and in CI |
+| `build` | How many items of each kind are there? | When another tool wants to read the database |
+
+- **The documents stay the source of truth.** The database is rebuilt on every run, is ignored by git and is never edited. A wrong answer is corrected in the document it came from.
+- **Gaps are a warning.** Each gap is closed, or named to the developer when asking for the gate. A project that wants gaps to block a merge adds `--strict` in CI.
+- **Later phases are not gaps.** An artifact is reported as missing only once its phase has begun.
+- **The tool does not guess.** A table row it cannot read, or a test name that fits two methods, is reported as a gap with its file and line.
+- **An impact list is a start, not the analysis.** It shows recorded links only; the AI and the developer add what the links cannot show.
+- **Confidentiality.** The database copies the documents, including risks and threat models. Handle it like the repository and never publish it.
+
+Links come from the "Covers" and "Data touched" lines, the CRUD matrix, sequence diagram messages, the extracted classes, extracted relations and method trace tables, the traceability matrix, and the commit IDs with their `Fills:`, `Changes:` and `Passes:` lines.

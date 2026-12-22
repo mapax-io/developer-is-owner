@@ -61,3 +61,11 @@ test("buildPrompt defaults an empty form to a usable prompt", () => {
   assert.match(out, /^- Type \/ profile: Software$/m);
   assert.match(out, /^- Stack: to be decided in Phase 1$/m);
 });
+
+test("buildPrompt always includes the project knowledge commands", () => {
+  for (const security of [true, false]) {
+    const out = buildPrompt(template, profiles, { ...base, security });
+    assert.match(out, /^## Project knowledge \(search, impact, gaps\)$/m);
+    for (const command of ["search", "impact", "gaps"]) assert.ok(out.includes(`python tools/dio_knowledge.py ${command}`));
+  }
+});

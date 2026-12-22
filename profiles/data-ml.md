@@ -28,6 +28,10 @@ Stages with signatures and schema contracts, bodies raising "not implemented".
 | Model | evaluation thresholds from the requirements; a regression vs the current model blocks G6 |
 | Use case | an end-to-end run on a small fixture dataset |
 
+## Project knowledge
+
+`tools/dio_knowledge.py` reads the same tables for every project type. Stages take the place of classes and their operations the place of methods, such as `features.build`. A quality or evaluation check is linked to a stage only when it is named `test_<operation>__<case>`; otherwise it is linked to its use case.
+
 ## Release
 
 A dataset version or a model version promoted in the registry; the evidence pack adds the evaluation report and the data used.

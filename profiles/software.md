@@ -26,6 +26,10 @@ Every method raises `NotImplementedError` (Python), `throw new Error("not implem
 | Unit | pytest, Jest, Vitest, JUnit, go test | `@pytest.mark.uc("UC-001")`, `describe("UC-001", ...)` |
 | Use case | pytest, Playwright, Cypress | one test per main/alternate/error flow |
 
+## Project knowledge
+
+`tools/dio_knowledge.py` reads the same tables for every project type. Methods and tests in the trace and traceability tables are written as `ISearchService.search` and `test_search__normal`.
+
 ## CI checks
 
-Tests, lint, type check, migration check, `tools/dio_check.py`, SAST (Semgrep, Bandit, ESLint security), dependency audit (pip-audit, npm audit), image scan (Trivy), secret scan (gitleaks), SBOM (Syft), DAST on staging (OWASP ZAP).
+Tests, lint, type check, migration check, `tools/dio_check.py`, `tools/dio_knowledge.py gaps`, SAST (Semgrep, Bandit, ESLint security), dependency audit (pip-audit, npm audit), image scan (Trivy), secret scan (gitleaks), SBOM (Syft), DAST on staging (OWASP ZAP).

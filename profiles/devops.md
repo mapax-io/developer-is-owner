@@ -31,6 +31,10 @@ Modules with their `variables`, `outputs` and empty resource blocks (or charts w
 
 Tag each test with its use case in its name or path (`tests/UC-003_rollback/`).
 
+## Project knowledge
+
+`tools/dio_knowledge.py` reads the same tables for every project type. Modules take the place of classes and their resources or jobs the place of methods, such as `network.subnet`. Tests named by path, such as `tests/UC-003_rollback/`, are linked to their use case but not to a module.
+
 ## Release
 
 Environment promotion (dev → staging → production) is the release; G7 covers production promotion. Each promotion is an update with a history entry naming the version and environment.

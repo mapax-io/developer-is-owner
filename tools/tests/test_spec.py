@@ -86,3 +86,16 @@ def test_commit_order_row_missing_key_is_reported():
     spec = copy.deepcopy(load())
     del spec["methods"]["update"]["commit_order"][0]["says"]
     assert any("commit order row 1: missing says" in e for e in build_steps.validate(spec))
+
+
+def test_knowledge_commands_are_the_same_everywhere():
+    for path in ("SDLC.md", "spec/steps.md", "templates/project-instructions.md"):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        for command in ("search <words>", "impact <", "gaps`" if path != "spec/steps.md" else "dio_knowledge.py gaps"):
+            assert command in text, f"{path} does not mention {command}"
+
+
+def test_adoption_guides_name_both_tools():
+    for path in ("README.md", "assets/app.js", "templates/.github/workflows/dio-checks.yml"):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        assert "tools/dio_check.py" in text and "tools/dio_knowledge.py" in text, path

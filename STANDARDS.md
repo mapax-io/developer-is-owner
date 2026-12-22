@@ -46,7 +46,7 @@ DIO adopts these Annex A controls. The 15 controls in the handbook (§16) are th
 | 8.28 Secure coding | SAST, type checks, code review | G6 | CI report |
 | 8.29 Security testing in development and acceptance | Security tests per security REQ; DAST on staging | G5, G7 | Test and DAST reports |
 | 8.31 Separation of environments | Separate dev, staging and production | G7 | Environment register |
-| 8.32 Change management | Update method, change requests | Every change | HISTORY.md, change-requests.md |
+| 8.32 Change management | Update method, change requests with an impact list from `tools/dio_knowledge.py` | Every change | HISTORY.md, change-requests.md |
 | 8.33 Test information | No production data in tests | G5 | Test fixtures |
 
 **Risk assessment (clause 6.1).** `docs/security/risk-register.md` is extended from accepted findings to a full register: each risk has likelihood, impact, owner, treatment and review date, and it is reviewed at G1, G4 and G7.
@@ -110,7 +110,7 @@ The SSDF is the most complete checklist of secure development practices, so DIO 
 | --- | --- |
 | PO.1 Define security requirements | Phase 1, ASVS REQs |
 | PO.2 Roles and responsibilities | Roles table, gates |
-| PO.3 Supporting toolchains | CI workflow, `tools/dio_check.py` |
+| PO.3 Supporting toolchains | CI workflow, `tools/dio_check.py`, `tools/dio_knowledge.py` |
 | PO.4 Criteria for security checks | Gate rules (no open critical/high at G6) |
 | PO.5 Secure environments | Environment separation, access control |
 | PS.1 Protect code from unauthorized access | Protected main, reviewed PRs |

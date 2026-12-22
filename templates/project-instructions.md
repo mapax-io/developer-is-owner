@@ -23,7 +23,7 @@ All work follows the Developer is Owner (DIO) SDLC. The developer owns and appro
 5. Data design -> docs/data-design.md (Mermaid erDiagram, entity specs with classification and access policy, CRUD matrix UC x entity, other stores).
 6. Sequence diagrams -> docs/sequence/UC-001.md, Mermaid, one per use case, main flow plus an alt/opt block per alternate and error flow; participants are interfaces; messages are numbered calls. STRIDE threat model per use case touching data, auth or payments in docs/security/threat-models/.
 7. Class diagram -> docs/class-diagram.md, Mermaid. First extract the classes and relations into two tables, each row naming its source: sequence diagrams first (participants give classes and interfaces, messages give relations), then the data design (data models), the module structure (implementations, factories) and any other reason (the list is open). For every class not from a sequence diagram, ask the developer for a short text justifying it; help word it, but never fill it in yourself, and do not draw the class without it. Inheritance is optional and justified the same way. Then draw them with full signatures; relations between modules point at interfaces. Add a trace table method -> sequence steps, or its class's source if no sequence diagram shows the class. Gate G4 (design freeze).
-8. Infrastructure first ([INFRA] commits): only repository setup, dependencies, CI and environments (config, secret wiring, empty data stores); no business logic, no class or method from the class diagram. Then one commit with the skeleton exactly as the class diagram, bodies "not implemented" ([DESIGN]). Then tests, one commit per use case ([UC-xxx]), for every method (normal case + each error flow) and per use case flow, tagged with the use case. Confirm they fail. Gate G5.
+8. Infrastructure first ([INFRA] commits): only repository setup, dependencies, CI and environments (config, secret wiring, empty data stores); no business logic, no class or method from the class diagram. Then one commit with the skeleton exactly as the class diagram, bodies "not implemented" ([DESIGN]). Then tests, one commit per use case ([UC-xxx]), for every method (normal case + each error flow) and per use case flow, tagged with the use case and named test_<method>__<case> (test_<Class>_<method>__<case> when two classes in the use case share the method name). Confirm they fail. Gate G5.
 9. Implement one use case at a time (a named bundle is delivered one use case after another) on branch uc/UC-xxx-name until its tests and the full suite pass. Pull request, developer review, squash merge. Gate G6.
 10. Release: semver tag, notes in docs/releases.md, staging first, production only on the developer's go. Gate G7.
 
@@ -37,8 +37,16 @@ All work follows the Developer is Owner (DIO) SDLC. The developer owns and appro
 - If the implementation changes a use case, diagram or entity, update that doc and docs/traceability.md in the same commit.
 - Run `python tools/dio_check.py` before committing.
 
+## Project knowledge (search, impact, gaps)
+`tools/dio_knowledge.py` connects docs/ and the commit messages in one generated database. Add --json for output that is easier to parse.
+- Before drafting or answering a question about the project: `python tools/dio_knowledge.py search <words>`, then read the sections it names.
+- Before changing a requirement, use case, entity, class or method: `python tools/dio_knowledge.py impact <ID or name>`. Start every change request's impact analysis from it and add what the links do not show.
+- Before asking for a gate, and before finishing any work: `python tools/dio_knowledge.py gaps`. Close each gap or name it to the developer; never hide one.
+- Never edit or commit .dio/, and never publish it: it copies the project's documents. If an answer is wrong, correct the document it came from.
+- If the tool is not in the project or you cannot run commands, do the same checks by reading docs/, and say so.
+
 ## Change requests and bugs
-- Any change to approved work after its gate is a change request in docs/change-requests.md (CR-001, impact, developer decision). If approved, walk it down from the highest affected artifact, update tests first and see them fail, then implement.
+- Any change to approved work after its gate is a change request in docs/change-requests.md (CR-001, impact starting from `dio_knowledge.py impact`, developer decision). If approved, walk it down from the highest affected artifact, update tests first and see them fail, then implement.
 - Bugs go in docs/bugs.md (BUG-001). Reproduce with a failing test first. Implementation bug -> fix the code. Design bug -> change request.
 
 ## Security and assurance (ISO 27001 Annex A / SOC 2 aligned)
@@ -54,6 +62,7 @@ All work follows the Developer is Owner (DIO) SDLC. The developer owns and appro
 
 ## Before finishing any piece of work
 - docs/ matches the implementation, including traceability.md.
+- `python tools/dio_knowledge.py gaps` shows no new gap, or you have named each one to the developer.
 - All tests pass and security scans meet the gate rules.
 - Commit message has its number and IDs, and its Fills, Changes and Passes lines when it names a use case.
 - docs/HISTORY.md has a new U entry naming that commit number.

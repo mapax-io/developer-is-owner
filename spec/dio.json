@@ -2,12 +2,13 @@
   "name": "Developer is Owner",
   "short_name": "DIO",
   "spec_version": 1,
-  "version": "U-007 · 2026-12-22",
+  "version": "U-008 · 2026-12-22",
   "summary": "A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.",
   "how_to_use": [
     "Read this file before doing any work on a project that follows DIO.",
     "Find the current phase: the first phase whose gate has not been approved in docs/HISTORY.md.",
     "Do only that phase's steps, produce its outputs, apply its standards, and check its exit criteria.",
+    "Before asking for a gate, run python tools/dio_knowledge.py gaps; close each gap or name it to the developer.",
     "Stop at the gate and ask the developer for approval. Never start the next phase without it.",
     "Record every change with the update method."
   ],
@@ -285,7 +286,7 @@
         "Set up the infrastructure first: only repository setup, dependencies, CI, and environments (with their configuration, secret wiring and empty data stores). One commit per concern, '#N [INFRA] summary'. Include no business logic, no class or method from the class diagram and no tables (they arrive as migrations with the use cases). Name the REQ or data design entry each piece comes from in the history entry.",
         "Confirm the project builds and an empty test suite runs locally and in CI.",
         "Create every interface, class, factory, DTO and model exactly as the class diagram; every body raises 'not implemented'. Commit as '#N [DESIGN] Skeleton from class diagram'.",
-        "Write a unit test per method for the normal case and per error flow it takes part in, named test_<method>__<case>.",
+        "Write a unit test per method for the normal case and per error flow it takes part in, named test_<method>__<case>, or test_<Class>_<method>__<case> when two classes in the use case share the method name.",
         "Write a use case test per main, alternate and error flow, scripted from the sequence diagram.",
         "Write a security test for every Security REQ.",
         "Tag every test with its use case and commit the tests one use case at a time as '#N [UC-xxx] Failing tests for <use case>', with 'Fills: none', 'Changes: none' and 'Passes: none' in the body.",
@@ -400,7 +401,7 @@
         "Name exactly one use case per commit. Only a change request, bug or incident commit (every use case it affects) or a release commit that touches no method (every use case in the release) may name several.",
         "Filling in a body is normal work. Changing a signature after G4, or a test after G5, needs a change request (or a bug, when the test itself is wrong).",
         "After the skeleton, every commit names a use case. Later infrastructure changes go through a change request and name the use cases that need them.",
-        "Run python tools/dio_check.py; check docs match, tests pass, history names the commit."
+        "Run python tools/dio_check.py and python tools/dio_knowledge.py gaps; check docs match, tests pass, history names the commit, no new gap."
       ],
       "commit_format": "#<N> [<DESIGN, INFRA, or UC IDs and any CR/BUG/INC IDs>] <summary>",
       "commit_order": [
@@ -420,7 +421,7 @@
     "change_request": {
       "when": "Any change to work after its gate was approved.",
       "steps": [
-        "Record CR-xxx in docs/change-requests.md with type, impact on every REQ, US, UC, entity, diagram, method and test, and risk.",
+        "Record CR-xxx in docs/change-requests.md with type, impact on every REQ, US, UC, entity, diagram, method and test, and risk. Start the impact from python tools/dio_knowledge.py impact <ID> and add what the links do not show.",
         "Wait for the developer to approve, reject or defer.",
         "If approved, walk down from the highest affected artifact: REQ, US, UC, data design, sequence, class diagram, skeleton.",
         "Change tests first and see them fail; get them approved.",
@@ -443,6 +444,28 @@
       "standards": [
         { "standard": "SSDF", "control": "RV.2 Remediate; RV.3 Root cause", "apply": "Every bug gets a test and a cause." },
         { "standard": "ISO27001", "control": "5.24-5.27 Incident management", "apply": "Incidents end in a BUG or CR." }
+      ]
+    },
+    "knowledge": {
+      "when": "Finding something in the project, planning a change, or checking what is missing. The tool builds .dio/knowledge.db from docs/ and the commit messages on every run.",
+      "steps": [
+        "Search before drafting: python tools/dio_knowledge.py search <words>; read the sections it names.",
+        "Before changing a requirement, use case, entity, class, method or test: python tools/dio_knowledge.py impact <ID or name>.",
+        "Before a gate and in the finish checks: python tools/dio_knowledge.py gaps. Close each gap or name it to the developer. Add --strict in CI to block on gaps.",
+        "Correct a wrong answer in the document it came from; the database is generated, ignored by git and never edited.",
+        "Never publish .dio/: it copies the project's documents, including risks and threat models."
+      ],
+      "standards": [
+        {
+          "standard": "ISO27001",
+          "control": "8.32 Change management",
+          "apply": "The impact of a change is listed before it is approved."
+        },
+        {
+          "standard": "SOC2",
+          "control": "CC8.1 Change management",
+          "apply": "Gaps between requirements, design, tests and commits are visible at every gate."
+        }
       ]
     }
   }
