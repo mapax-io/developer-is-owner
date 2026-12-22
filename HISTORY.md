@@ -2,6 +2,18 @@
 
 This repo follows its own rules: every commit is `#<N> [IDs] summary` and adds one entry here, newest first.
 
+## U-003 · 2026-12-22 · Commit #3
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)
+
+**Why:** Show which established standards DIO draws on and exactly where each control lives, so clients and auditors can see the project is built to professional security practice.
+
+**Changed**
+- Docs: new STANDARDS.md mapping ISO/IEC 27001:2022 Annex A, SOC 2, OWASP ASVS 5.0, OWASP Top 10:2025, OWASP SAMM, NIST SSDF, SLSA, SBOM and OpenSSF Scorecard, ISO/IEC 42001 and DORA/ITIL to DIO gates, artifacts and evidence. SDLC.md §16 and §17 and README.md link to it.
+- Templates: new docs/security/compliance-matrix.md; risk-register.md becomes a full risk register (likelihood, impact, treatment, review date); releases.md adds SBOM, provenance and DORA metrics; evidence pack adds provenance, compliance matrix and SAMM score; project-instructions.md adds Top 10, compliance matrix, SBOM, provenance and DORA lines.
+- Site: Standards page in the menu and on the home page; compliance matrix in Templates.
+- Tests: 8 prompt builder tests and 23 checker tests pass.
+
 ## U-002 · 2026-12-21 · Commit #2
 
 **Use cases:** DESIGN · **Also:** none · **Gate:** none

@@ -21,7 +21,8 @@ const TEMPLATES = [
   ["templates/docs/releases.md", "releases.md", "Release notes"],
   ["templates/docs/security/asvs-map.md", "ASVS map", "Security requirements"],
   ["templates/docs/security/threat-models/UC-000-template.md", "Threat model", "STRIDE per use case"],
-  ["templates/docs/security/risk-register.md", "Risk register", "Accepted risks with expiry"],
+  ["templates/docs/security/risk-register.md", "Risk register", "Risks with likelihood, impact and treatment"],
+  ["templates/docs/security/compliance-matrix.md", "Compliance matrix", "Each control's status in this project"],
   ["templates/docs/security/suppliers.md", "Supplier register", "Third parties and AI tools"],
   ["templates/docs/security/incidents.md", "Incidents", "INC-xxx"],
   ["templates/docs/evidence/README.md", "Evidence pack", "What each release ships with"],
@@ -107,7 +108,7 @@ async function showMarkdown(path, { before = "" } = {}) {
   const html = window.DOMPurify.sanitize(window.marked.parse(md));
   content.innerHTML = before + html;
   content.querySelectorAll("a[href]").forEach((a) => a.setAttribute("href", resolveLink(a.getAttribute("href"), path)));
-  if (!path.endsWith("SDLC.md") && !path.startsWith("profiles/") && path !== "README.md") {
+  if (!["SDLC.md", "STANDARDS.md", "README.md"].includes(path) && !path.startsWith("profiles/")) {
     const note = document.createElement("p");
     note.className = "muted";
     note.innerHTML = `Source: <a href="${REPO}/blob/main/${escapeHtml(path)}">${escapeHtml(path)}</a>`;
@@ -181,6 +182,7 @@ async function showPrompt() {
 const HOME_CARDS = `<div class="cards">
   <a class="card" href="#/handbook"><strong>Read the handbook</strong><span>Principles, gates, phases, update and change request methods, security controls</span></a>
   <a class="card" href="#/prompt"><strong>Build a prompt</strong><span>Instructions for your AI assistant, filled in for your project</span></a>
+  <a class="card" href="#/standards"><strong>Standards</strong><span>ISO 27001, SOC 2, OWASP, NIST SSDF, SLSA and more, mapped to gates</span></a>
   <a class="card" href="#/profiles"><strong>Profiles</strong><span>Software, DevOps / infrastructure, data / ML</span></a>
   <a class="card" href="#/templates"><strong>Templates</strong><span>The docs/ folder, PR template and CI checks</span></a>
 </div>`;
@@ -192,6 +194,7 @@ async function route() {
   try {
     if (section === "handbook") await showMarkdown("SDLC.md");
     else if (section === "profiles") await showMarkdown(rest.length ? `profiles/${rest.join("/")}.md` : "profiles/README.md");
+    else if (section === "standards") await showMarkdown("STANDARDS.md");
     else if (section === "templates") showTemplates();
     else if (section === "prompt") await showPrompt();
     else if (section === "doc" && rest.length) await showMarkdown(rest.join("/"));

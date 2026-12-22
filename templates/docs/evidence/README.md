@@ -10,4 +10,6 @@ One folder per release, `docs/evidence/<version>/`, containing:
 - access review record
 - restore test record
 - pen test report (when due)
+- build provenance (SLSA) for each release artifact
+- compliance-matrix.md (snapshot) and the yearly OWASP SAMM score
 - the HISTORY entries in the release

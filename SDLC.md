@@ -273,6 +273,8 @@ DIO adopts 15 controls drawn from ISO/IEC 27001:2022 Annex A and the SOC 2 Trust
 - **G6:** no open critical or high finding from SAST, dependency, image or secret scans, unless recorded in `docs/security/risk-register.md` with an expiry date.
 - **G7:** DAST clean on staging, restore test passed, evidence pack complete.
 
+**Standards map.** [STANDARDS.md](STANDARDS.md) shows what DIO takes from ISO 27001, SOC 2, OWASP ASVS, Top 10 and SAMM, NIST SSDF, SLSA, SBOM and OpenSSF Scorecard, ISO 42001 and DORA, and where each control lives. Each project tracks its status in `docs/security/compliance-matrix.md`.
+
 **Evidence pack** per release in `docs/evidence/<version>/`: traceability matrix, test report with coverage, scan reports, SBOM, threat models, access review, restore test, pen test when due, and the HISTORY entries in the release.
 
 Sources: [ISO 27001:2022 Annex A 8.25](https://www.isms.online/iso-27001/annex-a-2022/8-25-secure-development-life-cycle-2022/), [Annex A 8.28](https://advisera.com/iso27001/control-8-28-secure-coding/), [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [What's new in ASVS 5.0](https://softwaremill.com/whats-new-in-asvs-5-0/), [NIST SP 800-218 SSDF](https://csrc.nist.gov/pubs/sp/800/218/final).
@@ -293,7 +295,7 @@ docs/
   bugs.md               BUG-xxx
   releases.md           release notes
   HISTORY.md            U-xxx, newest first
-  security/             asvs-map, threat-models/, risk-register, suppliers, incidents
+  security/             asvs-map, threat-models/, risk-register, suppliers, incidents, compliance-matrix
   evidence/<version>/   evidence pack per release
 ```
 

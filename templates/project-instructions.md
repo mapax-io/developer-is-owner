@@ -44,6 +44,8 @@ All work follows the Developer is Owner (DIO) SDLC. The developer owns and appro
 - CI on every PR: SAST, dependency audit, image scan, secret scan, SBOM. G6 blocks on any open critical/high finding unless recorded in docs/security/risk-register.md with an expiry date.
 - G7: DAST on staging, restore test, evidence pack in docs/evidence/<version>/.
 - Separate dev/staging/prod, no production data in tests, no secrets in the repo.
+- Threat models check every OWASP Top 10:2025 category. Track each control's status in docs/security/compliance-matrix.md (ISO 27001, SOC 2, ASVS, NIST SSDF, SLSA); see the DIO STANDARDS.md.
+- Releases ship an SBOM and build provenance (SLSA Build Level 2 target); record DORA metrics in docs/releases.md.
 - Never call the work "certified"; say "aligned with ISO 27001 Annex A and SOC 2, evidence pack available".
 
 ## Before finishing any piece of work
