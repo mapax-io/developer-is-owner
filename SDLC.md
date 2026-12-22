@@ -1,6 +1,6 @@
 # Developer is Owner: SDLC handbook
 
-**Version:** U-006 · 2026-12-22
+**Version:** U-007 · 2026-12-22
 
 Developer is Owner (DIO) is a design-first, test-first lifecycle in which the developer approves every artifact before the next one is built, and an AI assistant only drafts and fills in what the developer has approved.
 
@@ -13,7 +13,7 @@ The terms below use software words (class, method, table). For other project typ
 3. **Everything has an ID and traces both ways.** REQ → Q → US → UC → data → sequence step → method → test → commit → history entry, and back.
 4. **Nothing changes silently.** Every change has a numbered commit and a numbered history entry; changes to approved work go through a change request.
 5. **The `docs/` folder is the source of truth.** It matches the implementation at every commit.
-6. **Small steps.** Work proceeds one use case, or one named bundle of use cases, at a time.
+6. **Small steps.** Work proceeds one use case, or one named bundle of use cases, at a time. Each commit serves one use case.
 
 ## 2. Pipeline
 
@@ -25,7 +25,7 @@ flowchart LR
   P4 -->|G3| P5[5 Data design]
   P5 --> P6[6 Sequence diagrams]
   P6 --> P7[7 Class diagram]
-  P7 -->|G4 design freeze| P8[8 Skeleton + failing tests]
+  P7 -->|G4 design freeze| P8[8 Infrastructure, skeleton + failing tests]
   P8 -->|G5| P9[9 Implement by use case]
   P9 -->|G6 review + merge| P10[10 Release]
   P10 -->|G7| Done((Released))
@@ -51,7 +51,7 @@ A gate is passed when the developer says so in writing; the approval is recorded
 | G2 | User stories | Every approved REQ is covered by at least one story |
 | G3 | Use cases | Every story maps to a use case with main, alternate and error flows |
 | G4 | Class diagram (design freeze) | Data design, threat models, sequence and class diagrams agree; every class, relation and method traces to its source; every class not from a sequence diagram has the developer's justification |
-| G5 | Skeleton and tests | Tests cover each method's normal case and error flows, and all fail |
+| G5 | Skeleton and tests | Infrastructure builds and runs the test suite; tests cover each method's normal case and error flows, and all fail |
 | G6 | Implementation | The use case's tests and the full suite pass; scans clean; docs match code |
 | G7 | Release | Staging verified, restore tested, evidence pack complete |
 
@@ -186,30 +186,36 @@ One file per use case in `docs/sequence/`, named after it, in Mermaid `sequenceD
 
 ## 12a. Phase 8: Skeleton and tests
 
-1. **Skeleton:** one commit creates every interface, class, factory, DTO and model exactly as the class diagram shows. Every body raises "not implemented". Commit `#N [DESIGN] Skeleton from class diagram`.
-2. **Tests,** before any body is filled in:
+Commits follow the order in §13: infrastructure, skeleton, tests, then use cases.
+
+1. **Infrastructure:** the first commits after G4 set up what the code needs to build and run, and nothing else: repository setup, dependencies, CI, and environments (with their configuration, secret wiring and empty data stores). One commit per concern, `#N [INFRA] summary`.
+   - They contain no business logic, no class or method from the class diagram and no tables; tables arrive as migrations with the use cases that need them.
+   - The history entry names the REQ or data design entry each piece comes from.
+   - Done when the project builds and an empty test suite runs locally and in CI.
+2. **Skeleton:** one commit creates every interface, class, factory, DTO and model exactly as the class diagram shows. Every body raises "not implemented". Commit `#N [DESIGN] Skeleton from class diagram`.
+3. **Tests,** before any body is filled in, one commit per use case, `#N [UC-001] Failing tests for <use case>`:
    - Unit: one test per method for the normal case and one per error flow it takes part in, named `test_<method>__<case>`.
    - Use case: one test per main, alternate and error flow, scripted from the sequence diagram.
    - Every test is tagged with its use case so a use case's tests can be run alone.
    - Run them and confirm they fail; the failing count goes in the history entry.
-3. **G5:** the developer approves the tests. After G5, a test changes only through a change request, or a bug in the test itself.
+4. **G5:** the developer approves the tests. After G5, a test changes only through a change request, or a bug in the test itself.
 
 ## 12b. Phase 9: Implement by use case
 
-The developer picks one use case or a named bundle ("Auth bundle: UC-001, UC-002").
+The developer picks one use case or a named bundle ("Auth bundle: UC-001, UC-002"). A bundle is planned together but delivered one use case after another, each with its own branch, commit and pull request.
 
 1. Branch `uc/UC-001-short-name`.
-2. Fill in only the methods that use case needs, following its sequence diagram.
+2. Fill in only the methods that use case needs, following its sequence diagram. A method shared by several use cases is filled in under the first one that needs it; later commits list it as changed.
 3. Run that use case's tests until they pass, then the full suite.
 4. A test that seems wrong → stop, raise a bug or change request. Never edit a test to make it pass.
 5. A design that proves wrong → stop, raise a change request. Never drift from the diagrams silently.
-6. Commit by the update method; open a pull request for G6.
+6. Commit by the update method, naming the use case, the methods filled and changed, and the tests that now pass (§13); open a pull request for G6.
 
 ## 12c. Phase 10: Review and release
 
 **Review and merge (G6)**
 
-- One pull request per use case or bundle, titled like its commit.
+- One pull request per use case, titled like its commit, with the commit's `Fills:`, `Changes:` and `Passes:` lines in its description. Set the repository's squash message to the pull request title and description so the lines reach main.
 - CI runs: tests, lint, type check, migration check, `tools/dio_check.py`, SAST, dependency, image and secret scans.
 - The developer reviews the diff against the diagrams, then squash-merges.
 
@@ -226,8 +232,36 @@ Every change, docs or implementation, is one update: one commit with one running
 1. **Take the next numbers.** Commit number = highest `#N` on main + 1. Update number = top U number in `docs/HISTORY.md` + 1.
 2. **Make the change.** If the implementation changes a use case, diagram or entity, update that document in the same change.
 3. **Write the history entry** at the top of `docs/HISTORY.md`.
-4. **Commit** `#N [IDs] summary`. IDs are the use cases served, or `DESIGN` before use cases exist, plus any CR / BUG / INC ID: `#27 [UC-004, CR-002] Add date filter to search`.
-5. **Finish checks:** docs match implementation, all tests pass, commit message has number and IDs, history has the new entry with that commit number, `tools/dio_check.py` passes.
+4. **Commit** `#N [IDs] summary`. IDs follow the commit order below, plus any CR / BUG / INC ID: `#27 [UC-004, CR-002] Add date filter to search`.
+5. **Finish checks:** docs match implementation, all tests pass, commit message has number and IDs (and its `Fills:`, `Changes:` and `Passes:` lines when it names a use case), history has the new entry with that commit number, `tools/dio_check.py` passes.
+
+**Commit order**
+
+| Order | Commits | IDs | The commit says |
+| --- | --- | --- | --- |
+| 1 | Design, Phases 1 to 7 | `[DESIGN]` | What was drafted or approved |
+| 2 | Infrastructure | `[INFRA]` | What was set up |
+| 3 | Skeleton, one commit | `[DESIGN]` | Skeleton from class diagram |
+| 4 | Failing tests | `[UC-001]` | Use case tested; no methods filled, no tests passing |
+| 5 | Implementation | `[UC-001]` | Use case served, methods filled, methods changed, tests now passing |
+| 6 | Later changes and fixes | `[UC-001, CR-001]`, `[UC-001, BUG-001]` | The same as implementation |
+
+After the skeleton, every commit names its use case: exactly one, except that a change request, bug or incident commit names every use case it affects, and a release commit, which touches no method, names every use case in the release. The message body has three lines; methods are written as in the class diagram without parameters, and an empty line says `none`:
+
+```text
+#31 [UC-004] Implement document search
+
+Fills: ISearchService.search, ISearchRepository.find
+Changes: IDocumentRepository.get
+Passes: test_search__normal, test_search__no_results
+```
+
+- **Fills:** methods whose "not implemented" body is replaced for the first time.
+- **Changes:** methods that already had a body and are edited, including a shared method first filled in under another use case.
+- **Passes:** the use case's tests that pass now and did not before, or `all` when every one of them passes. The history entry gives the suite's failing count before and after, so the count from Phase 8 falls to zero.
+- Filling in a body is normal work. Changing a signature after G4, or a test after G5, needs a change request (or a bug, when the test itself is wrong).
+- Infrastructure that has to change after the skeleton goes through a change request and names the use cases that need it.
+- `tools/dio_check.py` requires the three lines on every commit that names a use case, allows several use cases only in the exceptions above and, once a commit has filled or changed a method, rejects commits that name no use case.
 
 Numbering rules:
 
@@ -246,7 +280,7 @@ History entry format:
 
 **Changed**
 - Docs: use-cases.md (UC-004 A3), sequence/UC-004.md, class-diagram.md, data-design.md
-- Classes and methods: ISearchService.search(query, filters: SearchFilters) -> SearchResult
+- Classes and methods: filled none; changed ISearchService.search(query, filters: SearchFilters) -> SearchResult
 - Data: migration #27 adds index on documents.uploaded_at
 - Tests: added test_search__date_filter, test_search__invalid_range; 2 failed before, 148 pass after
 ```

@@ -71,3 +71,18 @@ def test_version_matches_newest_history_entry():
     assert load()["version"] == version
     for path in ("SDLC.md", "spec/steps.md"):
         assert f"**Version:** {version}\n" in (ROOT / path).read_text(encoding="utf-8")
+
+
+def test_commit_order_starts_with_design_then_infrastructure():
+    order = load()["methods"]["update"]["commit_order"]
+    assert [row["ids"] for row in order[:4]] == ["[DESIGN]", "[INFRA]", "[DESIGN]", "[UC-001]"]
+    handbook = (ROOT / "SDLC.md").read_text(encoding="utf-8")
+    for i, row in enumerate(order, 1):
+        assert f"| {i} | {row['commits'].split(',')[0]}" in handbook
+        assert f"| {row['says']} |" in handbook
+
+
+def test_commit_order_row_missing_key_is_reported():
+    spec = copy.deepcopy(load())
+    del spec["methods"]["update"]["commit_order"][0]["says"]
+    assert any("commit order row 1: missing says" in e for e in build_steps.validate(spec))

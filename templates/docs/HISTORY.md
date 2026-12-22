@@ -5,15 +5,16 @@ Newest first. Each update has a new U number and names its commit number. Format
 ```markdown
 ## U-<n> · <YYYY-MM-DD> · Commit #<N>
 
-**Use cases:** <UC IDs or DESIGN> · **Also:** <CR/BUG/INC IDs or none> · **Gate:** <G1..G7 approved by <developer>, or none>
+**Use cases:** <UC IDs, DESIGN or INFRA> · **Also:** <CR/BUG/INC IDs or none> · **Gate:** <G1..G7 approved by <developer>, or none>
 
 **Why:** <one or two sentences>
 
 **Changed**
 - Docs: <files and sections>
-- Classes and methods: <signatures added or changed>
+- Infrastructure: <what was set up, and the REQ or data design entry it comes from>
+- Classes and methods: <filled: ...; changed: ..., with signatures>
 - Data: <migrations>
-- Tests: <added or changed; failing before, passing after>
+- Tests: <added or changed; now passing; suite failing count before and after>
 ```
 
 ---

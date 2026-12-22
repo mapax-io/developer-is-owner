@@ -36,7 +36,7 @@ DIO adopts these Annex A controls. The 15 controls in the handbook (§16) are th
 | 5.34 Privacy and protection of PII | PII columns marked, masked in non-production | G4 | data-design.md |
 | 8.4 Access to source code | Protected main branch, reviewed pull requests | G6 | Branch protection, PRs |
 | 8.8 Management of technical vulnerabilities | Dependency and image scans, SBOM, yearly pen test | G6, G7 | Scan reports |
-| 8.9 Configuration management | Infrastructure and config as code, changed only through the update method | G6 | HISTORY.md |
+| 8.9 Configuration management | Infrastructure and config as code, set up in `[INFRA]` commits and changed only through the update method | G5, G6 | HISTORY.md |
 | 8.13 Information backup | Tested restore before each release | G7 | Restore test record |
 | 8.15, 8.16 Logging, monitoring | Audit log for auth and admin actions, alerts | G4, G6 | Log and alert config |
 | 8.24 Use of cryptography | Encryption in transit and at rest; secrets in a secret store | G4 | data-design.md, secret scan |

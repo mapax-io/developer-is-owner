@@ -26,6 +26,7 @@ HISTORY_OK = """# Update history
     "msg, num, ids",
     [
         ("#1 [DESIGN] Adopt DIO", 1, ["DESIGN"]),
+        ("#2 [INFRA] Set up CI", 2, ["INFRA"]),
         ("#27 [UC-004, CR-002] Add date filter\n\nbody", 27, ["UC-004", "CR-002"]),
         ("#9 [UC-003, BUG-005] Fix crash", 9, ["UC-003", "BUG-005"]),
     ],
@@ -126,7 +127,7 @@ def test_run__numbering_against_base(repo):
     (repo / "docs/HISTORY.md").write_text(
         "## U-002 · 2027-01-02 · Commit #3\n\n## U-001 · 2027-01-01 · Commit #1\n"
     )
-    _git(repo, "commit", "-qam", "#3 [UC-001] Skip a number")
+    _git(repo, "commit", "-qam", "#3 [UC-001] Skip a number\n\nFills: none\nChanges: none\nPasses: none")
     problems = dc.run(["--repo", str(repo), "--base", "base"])
     assert problems == ["commit number #3 should be #2 (highest on base + 1)"]
 
@@ -135,3 +136,67 @@ def test_run__message_file(repo, tmp_path_factory):
     msg = tmp_path_factory.mktemp("m") / "MSG"
     msg.write_text("bad message")
     assert "does not match" in dc.run(["--repo", str(repo), "--message-file", str(msg)])[0]
+
+
+BODY = "\n\nFills: ISearch.search, IRepo.find\nChanges: none\nPasses: test_search__normal"
+
+
+def test_parse_body__lists_names_and_none():
+    assert dc.parse_body("#5 [UC-001] x" + BODY) == {
+        "Fills": ["ISearch.search", "IRepo.find"],
+        "Changes": [],
+        "Passes": ["test_search__normal"],
+    }
+
+
+@pytest.mark.parametrize("value", ["", " <Interface.method, ... or none>"])
+def test_parse_body__empty_or_placeholder(value):
+    with pytest.raises(dc.DioError, match="must list names"):
+        dc.parse_body(f"#5 [UC-001] x\n\nFills:{value}")
+
+
+def test_check_body__missing_line():
+    with pytest.raises(dc.DioError, match="'Passes:'"):
+        dc.check_body("#5 [UC-001] x\n\nFills: A.b\nChanges: none", ["UC-001"])
+
+
+@pytest.mark.parametrize("ids", [["DESIGN"], ["INFRA"], ["BUG-001"]])
+def test_check_body__not_needed_without_use_case(ids):
+    dc.check_body("#5 [X] x", ids)
+
+
+def test_check_body__one_use_case_per_commit():
+    with pytest.raises(dc.DioError, match="several use cases"):
+        dc.check_body("#5 [UC-001, UC-002] x" + BODY, ["UC-001", "UC-002"])
+
+
+def test_check_body__several_use_cases_allowed():
+    dc.check_body("#5 [UC-001, UC-002, CR-001] x" + BODY, ["UC-001", "UC-002", "CR-001"])
+    dc.check_body("#6 [UC-001, UC-002] Release\n\nFills: none\nChanges: none\nPasses: none", ["UC-001", "UC-002"])
+
+
+@pytest.mark.parametrize("ids", [["DESIGN"], ["INFRA"], ["CR-001"]])
+def test_check_order__use_case_needed_after_first_filled_method(ids):
+    failing_tests = "#4 [UC-001] Failing tests\n\nFills: none\nChanges: none\nPasses: none"
+    dc.check_order(ids, ["Merge branch x", failing_tests])
+    with pytest.raises(dc.DioError, match="names no use case"):
+        dc.check_order(ids, ["#5 [UC-001] x" + BODY, failing_tests])
+
+
+def test_run__infra_after_implementation(repo):
+    history = "## U-001 · 2027-01-01 · Commit #1\n"
+    for n, message in ((2, "#2 [UC-001] Search" + BODY), (3, "#3 [INFRA] Add cache")):
+        history = f"## U-00{n} · 2027-01-0{n} · Commit #{n}\n\n{history}"
+        (repo / "docs/HISTORY.md").write_text(history)
+        _git(repo, "commit", "-qam", message)
+        problems = dc.run(["--repo", str(repo)])
+        assert bool(problems) == (n == 3), problems
+    assert "[INFRA] names no use case" in problems[0]
+
+
+def test_run__message_file_in_new_repository(tmp_path):
+    _git(tmp_path, "init", "-q")
+    (tmp_path / "HISTORY.md").write_text("## U-001 · 2027-01-01 · Commit #1\n")
+    msg = tmp_path / "MSG"
+    msg.write_text("#1 [DESIGN] Adopt DIO")
+    assert dc.run(["--repo", str(tmp_path), "--message-file", str(msg)]) == []

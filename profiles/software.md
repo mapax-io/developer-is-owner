@@ -11,6 +11,10 @@ Use for applications, APIs, services and libraries.
 - **Class diagram:** interfaces, implementations, a factory per module, DTOs, data models, full method signatures.
 - **Architecture rule (recommended):** each concern (auth, database, storage, search, payments...) is a module behind an interface, created by a factory; services depend only on interfaces.
 
+## Infrastructure commits
+
+Before the skeleton, tagged `[INFRA]`: repository layout, toolchain and lock files, linter and type checker, container files, CI, configuration and secret wiring, environments, an empty database with the migration tool installed. `Fills:` and `Changes:` then list class methods, such as `ISearchService.search`.
+
 ## Skeleton
 
 Every method raises `NotImplementedError` (Python), `throw new Error("not implemented")` (TypeScript), `unimplemented!()` (Rust), `panic("not implemented")` (Go).

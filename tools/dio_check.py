@@ -4,7 +4,11 @@
 Checks the rules of the DIO update method:
 
 * the commit message has the form ``#<N> [<IDs>] <summary>``
-  where IDs are ``DESIGN`` or a comma-separated list of UC/CR/BUG/INC IDs;
+  where IDs are ``DESIGN``, ``INFRA`` or a comma-separated list of UC/CR/BUG/INC IDs;
+* a commit that names a use case has ``Fills:``, ``Changes:`` and ``Passes:`` lines in
+  its body, listing methods, methods and tests, or ``none``;
+* a commit names one use case, unless it carries a CR, BUG or INC ID or touches no method;
+* once a commit has filled or changed a method, every later commit names a use case;
 * the commit number is the highest number on the base branch + 1;
 * the history file has its newest entry at the top, naming that commit number,
   and update numbers and commit numbers never repeat or go backwards;
@@ -25,9 +29,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ID = r"(?:UC|CR|BUG|INC)-\d{3,}"
-MESSAGE_RE = re.compile(rf"^#(?P<num>[1-9]\d*) \[(?P<ids>DESIGN|{ID}(?:, {ID})*)\] (?P<summary>\S.*)$")
+MESSAGE_RE = re.compile(rf"^#(?P<num>[1-9]\d*) \[(?P<ids>DESIGN|INFRA|{ID}(?:, {ID})*)\] (?P<summary>\S.*)$")
 HISTORY_RE = re.compile(r"^## U-(?P<u>\d{3,}) · (?P<date>\d{4}-\d{2}-\d{2}) · Commit #(?P<commit>[1-9]\d*)\s*$")
 NUMBER_RE = re.compile(r"^#([1-9]\d*) ")
+BODY_LINES = ("Fills", "Changes", "Passes")
 
 
 @dataclass(frozen=True)
@@ -48,10 +53,62 @@ def parse_message(message: str) -> tuple[int, list[str]]:
     match = MESSAGE_RE.match(first)
     if not match:
         raise DioError(
-            f"commit message {first!r} does not match '#<N> [UC-001, UC-002] summary' "
-            "or '#<N> [DESIGN] summary'"
+            f"commit message {first!r} does not match '#<N> [UC-001] summary' "
+            "or '#<N> [DESIGN] summary' or '#<N> [INFRA] summary'"
         )
     return int(match["num"]), match["ids"].split(", ")
+
+
+def names_use_case(ids: list[str]) -> bool:
+    return any(i.startswith("UC-") for i in ids)
+
+
+def parse_body(message: str) -> dict[str, list[str]]:
+    """Return {"Fills": [...], "Changes": [...], "Passes": [...]} for the lines present; "none" gives an empty list."""
+    found: dict[str, list[str]] = {}
+    for line in message.splitlines()[1:]:
+        key, sep, value = line.partition(":")
+        if not sep or key not in BODY_LINES:
+            continue
+        names = [n.strip() for n in value.split(",") if n.strip()]
+        if not names or value.strip().startswith("<"):
+            raise DioError(f"'{key}:' line must list names or say 'none'")
+        found.setdefault(key, []).extend(n for n in names if n.lower() != "none")
+    return found
+
+
+def touches_methods(body: dict[str, list[str]]) -> bool:
+    return bool(body.get("Fills") or body.get("Changes"))
+
+
+def check_body(message: str, ids: list[str]) -> None:
+    """A use case commit names one use case, its methods and the tests that now pass."""
+    if not names_use_case(ids):
+        return
+    body = parse_body(message)
+    missing = [f"'{key}:'" for key in BODY_LINES if key not in body]
+    if missing:
+        raise DioError(f"commit names a use case but its body has no {' or '.join(missing)} line (list names or 'none')")
+    if len(ids) > 1 and all(i.startswith("UC-") for i in ids) and touches_methods(body):
+        raise DioError(f"[{', '.join(ids)}] names several use cases; commit one use case at a time")
+
+
+def implementation_started(messages: list[str]) -> bool:
+    """True when an earlier use case commit filled or changed a method."""
+    for message in messages:
+        try:
+            _num, ids = parse_message(message)
+            if names_use_case(ids) and touches_methods(parse_body(message)):
+                return True
+        except DioError:
+            continue  # not a DIO commit, such as a merge
+    return False
+
+
+def check_order(ids: list[str], earlier_messages: list[str]) -> None:
+    """After implementation starts, DESIGN, INFRA and other commits without a use case are out of order."""
+    if not names_use_case(ids) and implementation_started(earlier_messages):
+        raise DioError(f"[{', '.join(ids)}] names no use case; after methods are filled in, every commit names at least one")
 
 
 def parse_history(text: str) -> list[HistoryEntry]:
@@ -109,6 +166,15 @@ def _git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
 
 
+def earlier_messages(repo: Path, message_file: bool) -> list[str]:
+    """Full messages of the commits before the one being checked."""
+    commits = _git(repo, "rev-list", "--all", "--max-count=1").strip()
+    if not commits:
+        return []  # first commit of a new repository
+    log = _git(repo, "log", "-z", "--format=%B", *([] if message_file else ["--skip=1"]))
+    return [m for m in log.split("\0") if m.strip()]
+
+
 def find_history(repo: Path, explicit: str | None) -> Path:
     if explicit:
         return repo / explicit
@@ -131,9 +197,18 @@ def run(argv: list[str] | None = None) -> list[str]:
 
     try:
         message = Path(args.message_file).read_text() if args.message_file else _git(repo, "log", "-1", "--format=%B")
-        commit, _ids = parse_message(message)
+        commit, ids = parse_message(message)
     except DioError as exc:
         return [str(exc)]
+
+    for check in (
+        lambda: check_body(message, ids),
+        lambda: check_order(ids, earlier_messages(repo, bool(args.message_file))),
+    ):
+        try:
+            check()
+        except DioError as exc:
+            problems.append(str(exc))
 
     try:
         history = find_history(repo, args.history)

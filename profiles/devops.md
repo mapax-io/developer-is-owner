@@ -11,6 +11,10 @@ Use for infrastructure as code, platform work, CI/CD pipelines, Kubernetes, and 
 - **Class extraction → module extraction:** each participant this project configures (cluster, secret store, monitoring, CI runner) becomes a module; the operator and the cloud APIs do not. A value passed from one participant to another gives a dependency between their modules. Modules no sequence shows (shared networking, naming, tagging) need the developer's justification.
 - **Class diagram → module diagram:** each Terraform module, Helm chart, Ansible role or pipeline job as a box, with its inputs (variables), outputs and the resources it owns; dependencies between modules as arrows. Every input and output traces to a sequence step.
 
+## Infrastructure commits
+
+Here infrastructure is also the product, so `[INFRA]` covers only the foundation the modules need: repository layout, state backend, provider and credential wiring, CI runner, policy and test tools. Every module in the module diagram is use case work. `Fills:` and `Changes:` then list modules and their resources, such as `network.subnet`, or pipeline jobs.
+
 ## Skeleton
 
 Modules with their `variables`, `outputs` and empty resource blocks (or charts with `values.yaml` and empty templates; pipeline jobs that only `exit 1` with "not implemented").

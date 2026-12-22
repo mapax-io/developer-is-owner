@@ -2,7 +2,7 @@
   "name": "Developer is Owner",
   "short_name": "DIO",
   "spec_version": 1,
-  "version": "U-006 · 2026-12-22",
+  "version": "U-007 · 2026-12-22",
   "summary": "A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.",
   "how_to_use": [
     "Read this file before doing any work on a project that follows DIO.",
@@ -17,7 +17,7 @@
       "Give every artifact an ID and keep traceability both ways: REQ, Q, US, UC, entity, sequence step, method, test, commit, history entry.",
       "Keep docs/ in step with the implementation in every commit.",
       "Turn every ambiguity into a query (Q-xxx); never assume.",
-      "Work on one use case, or one named bundle of use cases, at a time.",
+      "Work on one use case, or one named bundle of use cases, at a time; each commit serves one use case.",
       "Commit only to a review branch; changes reach main only through a pull request the developer approves."
     ],
     "never": [
@@ -279,26 +279,31 @@
       "id": "P8",
       "order": 8,
       "name": "Skeleton and failing tests",
-      "goal": "Code structure exactly as designed, and tests for every method and flow, all failing.",
-      "inputs": ["Approved class diagram"],
+      "goal": "Infrastructure in place, code structure exactly as designed, and tests for every method and flow, all failing.",
+      "inputs": ["Approved class diagram", "docs/data-design.md", "docs/requirements.md"],
       "steps": [
+        "Set up the infrastructure first: only repository setup, dependencies, CI, and environments (with their configuration, secret wiring and empty data stores). One commit per concern, '#N [INFRA] summary'. Include no business logic, no class or method from the class diagram and no tables (they arrive as migrations with the use cases). Name the REQ or data design entry each piece comes from in the history entry.",
+        "Confirm the project builds and an empty test suite runs locally and in CI.",
         "Create every interface, class, factory, DTO and model exactly as the class diagram; every body raises 'not implemented'. Commit as '#N [DESIGN] Skeleton from class diagram'.",
         "Write a unit test per method for the normal case and per error flow it takes part in, named test_<method>__<case>.",
         "Write a use case test per main, alternate and error flow, scripted from the sequence diagram.",
         "Write a security test for every Security REQ.",
-        "Tag every test with its use case.",
+        "Tag every test with its use case and commit the tests one use case at a time as '#N [UC-xxx] Failing tests for <use case>', with 'Fills: none', 'Changes: none' and 'Passes: none' in the body.",
         "Run the tests, confirm they all fail, and record the count in the history entry."
       ],
       "outputs": [
+        { "file": "infrastructure and CI configuration", "template": "templates/.github/workflows/dio-checks.yml" },
         { "file": "source skeleton", "template": null },
         { "file": "tests", "template": null }
       ],
       "standards": [
         { "standard": "ISO27001", "control": "8.29 Security testing; 8.33 Test information", "apply": "Security tests per Security REQ; no production data in tests." },
+        { "standard": "ISO27001", "control": "8.9 Configuration management", "apply": "Infrastructure and configuration are code, in numbered INFRA commits." },
         { "standard": "SSDF", "control": "PW.8 Test executable code", "apply": "Tests exist before the code." },
         { "standard": "ASVS", "control": "Verification", "apply": "Each ASVS row in asvs-map.md names its test." }
       ],
       "exit_criteria": [
+        "The project builds and runs its tests in CI; infrastructure commits come before the skeleton.",
         "Every method has normal and error-flow tests; every Security REQ has a test.",
         "All tests fail."
       ],
@@ -308,16 +313,16 @@
       "id": "P9",
       "order": 9,
       "name": "Implement by use case",
-      "goal": "One use case or named bundle implemented until its tests and the full suite pass.",
+      "goal": "One use case implemented until its tests and the full suite pass; a named bundle is delivered one use case after another.",
       "inputs": ["Approved tests", "Sequence diagrams"],
       "steps": [
         "Create branch uc/UC-xxx-short-name.",
-        "Fill in only the methods this use case needs, following its sequence diagram.",
+        "Fill in only the methods this use case needs, following its sequence diagram. A method shared by several use cases is filled in under the first one that needs it; later commits list it as changed.",
         "Run its tests until they pass, then the full suite.",
         "If a test seems wrong, stop and raise a bug or change request; never edit it to pass.",
         "If the design proves wrong, stop and raise a change request.",
         "Run SAST, dependency, image and secret scans; record accepted findings in the risk register with an expiry date.",
-        "Commit by the update method and open a pull request."
+        "Commit by the update method: name the use case and write the 'Fills:', 'Changes:' and 'Passes:' lines in the body. Open one pull request per use case with the same lines in its description."
       ],
       "outputs": [
         { "file": "implementation", "template": null },
@@ -379,7 +384,7 @@
     { "id": "G2", "after": "P3", "approver": "developer", "checks": ["Every approved REQ is covered by at least one story"] },
     { "id": "G3", "after": "P4", "approver": "developer", "checks": ["Every story maps to a use case with main, alternate and error flows"] },
     { "id": "G4", "after": "P7", "approver": "developer", "checks": ["Data design, threat models, sequence and class diagrams agree", "Every class, relation and method traces to its source", "Every class not from a sequence diagram has the developer's justification", "Design freeze: later changes need a change request"] },
-    { "id": "G5", "after": "P8", "approver": "developer", "checks": ["Tests cover each method's normal case and error flows", "All tests fail"] },
+    { "id": "G5", "after": "P8", "approver": "developer", "checks": ["Infrastructure builds and runs the test suite", "Tests cover each method's normal case and error flows", "All tests fail"] },
     { "id": "G6", "after": "P9", "approver": "developer", "checks": ["Use case and full suite pass", "Scans clean or risks recorded", "Docs match code", "Pull request reviewed"] },
     { "id": "G7", "after": "P10", "approver": "developer", "checks": ["Staging verified, restore tested", "Evidence pack complete"] }
   ],
@@ -390,10 +395,22 @@
         "Commit number = highest #N on main + 1. Update number = top U number in docs/HISTORY.md + 1.",
         "Make the change; update any document it affects in the same change.",
         "Add the history entry at the top of docs/HISTORY.md.",
-        "Commit with the commit format.",
+        "Commit with the commit format, following the commit order.",
+        "In every commit that names a use case, add three lines to the message body: 'Fills:' (methods whose 'not implemented' body is replaced for the first time), 'Changes:' (methods that already had a body) and 'Passes:' (the use case's tests that pass now and did not before, or 'all'). Write methods as in the class diagram without parameters; write 'none' when a line is empty. Give the suite's failing count before and after in the history entry.",
+        "Name exactly one use case per commit. Only a change request, bug or incident commit (every use case it affects) or a release commit that touches no method (every use case in the release) may name several.",
+        "Filling in a body is normal work. Changing a signature after G4, or a test after G5, needs a change request (or a bug, when the test itself is wrong).",
+        "After the skeleton, every commit names a use case. Later infrastructure changes go through a change request and name the use cases that need them.",
         "Run python tools/dio_check.py; check docs match, tests pass, history names the commit."
       ],
-      "commit_format": "#<N> [<UC IDs, or DESIGN>, <CR/BUG/INC IDs>] <summary>",
+      "commit_format": "#<N> [<DESIGN, INFRA, or UC IDs and any CR/BUG/INC IDs>] <summary>",
+      "commit_order": [
+        { "commits": "Design, P1 to P7", "ids": "[DESIGN]", "says": "What was drafted or approved" },
+        { "commits": "Infrastructure", "ids": "[INFRA]", "says": "What was set up" },
+        { "commits": "Skeleton, one commit", "ids": "[DESIGN]", "says": "Skeleton from class diagram" },
+        { "commits": "Failing tests", "ids": "[UC-001]", "says": "Use case tested; no methods filled, no tests passing" },
+        { "commits": "Implementation", "ids": "[UC-001]", "says": "Use case served, methods filled, methods changed, tests now passing" },
+        { "commits": "Later changes and fixes", "ids": "[UC-001, CR-001] or [UC-001, BUG-001]", "says": "The same as implementation" }
+      ],
       "history_heading_format": "## U-<n> · <YYYY-MM-DD> · Commit #<N>",
       "standards": [
         { "standard": "ISO27001", "control": "8.32 Change management; 8.9 Configuration management", "apply": "Every change is numbered and recorded." },
@@ -407,7 +424,7 @@
         "Wait for the developer to approve, reject or defer.",
         "If approved, walk down from the highest affected artifact: REQ, US, UC, data design, sequence, class diagram, skeleton.",
         "Change tests first and see them fail; get them approved.",
-        "Update the implementation until all tests pass; commit with the CR ID."
+        "Update the implementation until all tests pass; commit with the use case and CR IDs."
       ],
       "standards": [
         { "standard": "ISO27001", "control": "8.32 Change management", "apply": "Changes are assessed and approved before they are made." },
@@ -421,7 +438,7 @@
         "Reproduce it as a new failing test tagged with its use case.",
         "Implementation bug: fix the code. Design bug: raise a change request.",
         "If an existing test was wrong, get the developer's approval and say why in the history entry.",
-        "Fix until all tests pass; commit with the BUG ID."
+        "Fix until all tests pass; commit with the use case and BUG IDs."
       ],
       "standards": [
         { "standard": "SSDF", "control": "RV.2 Remediate; RV.3 Root cause", "apply": "Every bug gets a test and a cause." },

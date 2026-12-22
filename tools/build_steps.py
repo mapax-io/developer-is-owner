@@ -71,6 +71,11 @@ def validate(spec: dict, root: Path = ROOT) -> list[str]:
         if gate.get("approver") != "developer":
             errors.append(f"{gate.get('id')}: approver must be developer")
 
+    for i, row in enumerate(spec["methods"].get("update", {}).get("commit_order", []), 1):
+        for k in ("commits", "ids", "says"):
+            if not row.get(k):
+                errors.append(f"commit order row {i}: missing {k}")
+
     for name, method in spec["methods"].items():
         check_refs(f"method {name}", method.get("standards", []))
     return errors
@@ -135,6 +140,9 @@ def render(spec: dict) -> str:
         out += [f"{i}. {s}" for i, s in enumerate(m["steps"], 1)]
         if "commit_format" in m:
             out += ["", f"Commit message: `{m['commit_format']}`", "", f"History heading: `{m['history_heading_format']}`"]
+        if "commit_order" in m:
+            out += ["", "**Commit order:**", "", "| Order | Commits | IDs | The commit says |", "|---|---|---|---|"]
+            out += [f"| {i} | {c['commits']} | `{c['ids']}` | {c['says']} |" for i, c in enumerate(m["commit_order"], 1)]
         out += ["", "| Standard | Control | What to do |", "|---|---|---|"]
         out += [f"| {names[s['standard']]} | {s['control']} | {s['apply']} |" for s in m["standards"]]
 

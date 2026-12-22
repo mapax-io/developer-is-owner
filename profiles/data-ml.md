@@ -11,6 +11,10 @@ Use for data pipelines, analytics, and model training and serving.
 - **Class extraction → stage extraction:** each transform, training or serving participant becomes a stage; sources, the orchestrator, stores and the registry do not, but the datasets and models they hold become typed inputs and outputs. Data passed from one stage to another gives a dependency. Components no sequence shows (shared validators, configuration) need the developer's justification.
 - **Class diagram → stage diagram:** each pipeline stage or model component with typed inputs, outputs and parameters.
 
+## Infrastructure commits
+
+Before the skeleton, tagged `[INFRA]`: repository layout, environment and lock files, orchestrator, empty storage, compute, experiment tracking and model registry, CI, credential wiring. `Fills:` and `Changes:` then list pipeline stages, such as `features.build`.
+
 ## Skeleton
 
 Stages with signatures and schema contracts, bodies raising "not implemented".

@@ -2,7 +2,7 @@
 
 <!-- Generated from spec/dio.json by tools/build_steps.py. Do not edit by hand. -->
 
-**Version:** U-006 · 2026-12-22
+**Version:** U-007 · 2026-12-22
 
 > A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.
 
@@ -26,7 +26,7 @@ Always:
 - Give every artifact an ID and keep traceability both ways: REQ, Q, US, UC, entity, sequence step, method, test, commit, history entry.
 - Keep docs/ in step with the implementation in every commit.
 - Turn every ambiguity into a query (Q-xxx); never assume.
-- Work on one use case, or one named bundle of use cases, at a time.
+- Work on one use case, or one named bundle of use cases, at a time; each commit serves one use case.
 - Commit only to a review branch; changes reach main only through a pull request the developer approves.
 
 Never:
@@ -351,23 +351,28 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 
 ## P8 · Skeleton and failing tests
 
-**Goal:** Code structure exactly as designed, and tests for every method and flow, all failing.
+**Goal:** Infrastructure in place, code structure exactly as designed, and tests for every method and flow, all failing.
 
 **Read first:**
 
 - Approved class diagram
+- docs/data-design.md
+- docs/requirements.md
 
 **Do:**
 
-1. Create every interface, class, factory, DTO and model exactly as the class diagram; every body raises 'not implemented'. Commit as '#N [DESIGN] Skeleton from class diagram'.
-2. Write a unit test per method for the normal case and per error flow it takes part in, named test_<method>__<case>.
-3. Write a use case test per main, alternate and error flow, scripted from the sequence diagram.
-4. Write a security test for every Security REQ.
-5. Tag every test with its use case.
-6. Run the tests, confirm they all fail, and record the count in the history entry.
+1. Set up the infrastructure first: only repository setup, dependencies, CI, and environments (with their configuration, secret wiring and empty data stores). One commit per concern, '#N [INFRA] summary'. Include no business logic, no class or method from the class diagram and no tables (they arrive as migrations with the use cases). Name the REQ or data design entry each piece comes from in the history entry.
+2. Confirm the project builds and an empty test suite runs locally and in CI.
+3. Create every interface, class, factory, DTO and model exactly as the class diagram; every body raises 'not implemented'. Commit as '#N [DESIGN] Skeleton from class diagram'.
+4. Write a unit test per method for the normal case and per error flow it takes part in, named test_<method>__<case>.
+5. Write a use case test per main, alternate and error flow, scripted from the sequence diagram.
+6. Write a security test for every Security REQ.
+7. Tag every test with its use case and commit the tests one use case at a time as '#N [UC-xxx] Failing tests for <use case>', with 'Fills: none', 'Changes: none' and 'Passes: none' in the body.
+8. Run the tests, confirm they all fail, and record the count in the history entry.
 
 **Produce:**
 
+- `infrastructure and CI configuration` (template: [templates/.github/workflows/dio-checks.yml](../templates/.github/workflows/dio-checks.yml))
 - `source skeleton`
 - `tests`
 
@@ -376,16 +381,19 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 | Standard | Control | What to do |
 |---|---|---|
 | ISO/IEC 27001:2022 Annex A | 8.29 Security testing; 8.33 Test information | Security tests per Security REQ; no production data in tests. |
+| ISO/IEC 27001:2022 Annex A | 8.9 Configuration management | Infrastructure and configuration are code, in numbered INFRA commits. |
 | NIST SSDF (SP 800-218) | PW.8 Test executable code | Tests exist before the code. |
 | OWASP ASVS 5.0 | Verification | Each ASVS row in asvs-map.md names its test. |
 
 **Exit criteria:**
 
+- The project builds and runs its tests in CI; infrastructure commits come before the skeleton.
 - Every method has normal and error-flow tests; every Security REQ has a test.
 - All tests fail.
 
 **Gate G5:** stop and ask the developer to approve. The developer checks:
 
+- Infrastructure builds and runs the test suite
 - Tests cover each method's normal case and error flows
 - All tests fail
 
@@ -393,7 +401,7 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 
 ## P9 · Implement by use case
 
-**Goal:** One use case or named bundle implemented until its tests and the full suite pass.
+**Goal:** One use case implemented until its tests and the full suite pass; a named bundle is delivered one use case after another.
 
 **Read first:**
 
@@ -403,12 +411,12 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 **Do:**
 
 1. Create branch uc/UC-xxx-short-name.
-2. Fill in only the methods this use case needs, following its sequence diagram.
+2. Fill in only the methods this use case needs, following its sequence diagram. A method shared by several use cases is filled in under the first one that needs it; later commits list it as changed.
 3. Run its tests until they pass, then the full suite.
 4. If a test seems wrong, stop and raise a bug or change request; never edit it to pass.
 5. If the design proves wrong, stop and raise a change request.
 6. Run SAST, dependency, image and secret scans; record accepted findings in the risk register with an expiry date.
-7. Commit by the update method and open a pull request.
+7. Commit by the update method: name the use case and write the 'Fills:', 'Changes:' and 'Passes:' lines in the body. Open one pull request per use case with the same lines in its description.
 
 **Produce:**
 
@@ -496,12 +504,27 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 1. Commit number = highest #N on main + 1. Update number = top U number in docs/HISTORY.md + 1.
 2. Make the change; update any document it affects in the same change.
 3. Add the history entry at the top of docs/HISTORY.md.
-4. Commit with the commit format.
-5. Run python tools/dio_check.py; check docs match, tests pass, history names the commit.
+4. Commit with the commit format, following the commit order.
+5. In every commit that names a use case, add three lines to the message body: 'Fills:' (methods whose 'not implemented' body is replaced for the first time), 'Changes:' (methods that already had a body) and 'Passes:' (the use case's tests that pass now and did not before, or 'all'). Write methods as in the class diagram without parameters; write 'none' when a line is empty. Give the suite's failing count before and after in the history entry.
+6. Name exactly one use case per commit. Only a change request, bug or incident commit (every use case it affects) or a release commit that touches no method (every use case in the release) may name several.
+7. Filling in a body is normal work. Changing a signature after G4, or a test after G5, needs a change request (or a bug, when the test itself is wrong).
+8. After the skeleton, every commit names a use case. Later infrastructure changes go through a change request and name the use cases that need them.
+9. Run python tools/dio_check.py; check docs match, tests pass, history names the commit.
 
-Commit message: `#<N> [<UC IDs, or DESIGN>, <CR/BUG/INC IDs>] <summary>`
+Commit message: `#<N> [<DESIGN, INFRA, or UC IDs and any CR/BUG/INC IDs>] <summary>`
 
 History heading: `## U-<n> · <YYYY-MM-DD> · Commit #<N>`
+
+**Commit order:**
+
+| Order | Commits | IDs | The commit says |
+|---|---|---|---|
+| 1 | Design, P1 to P7 | `[DESIGN]` | What was drafted or approved |
+| 2 | Infrastructure | `[INFRA]` | What was set up |
+| 3 | Skeleton, one commit | `[DESIGN]` | Skeleton from class diagram |
+| 4 | Failing tests | `[UC-001]` | Use case tested; no methods filled, no tests passing |
+| 5 | Implementation | `[UC-001]` | Use case served, methods filled, methods changed, tests now passing |
+| 6 | Later changes and fixes | `[UC-001, CR-001] or [UC-001, BUG-001]` | The same as implementation |
 
 | Standard | Control | What to do |
 |---|---|---|
@@ -516,7 +539,7 @@ History heading: `## U-<n> · <YYYY-MM-DD> · Commit #<N>`
 2. Wait for the developer to approve, reject or defer.
 3. If approved, walk down from the highest affected artifact: REQ, US, UC, data design, sequence, class diagram, skeleton.
 4. Change tests first and see them fail; get them approved.
-5. Update the implementation until all tests pass; commit with the CR ID.
+5. Update the implementation until all tests pass; commit with the use case and CR IDs.
 
 | Standard | Control | What to do |
 |---|---|---|
@@ -531,7 +554,7 @@ History heading: `## U-<n> · <YYYY-MM-DD> · Commit #<N>`
 2. Reproduce it as a new failing test tagged with its use case.
 3. Implementation bug: fix the code. Design bug: raise a change request.
 4. If an existing test was wrong, get the developer's approval and say why in the history entry.
-5. Fix until all tests pass; commit with the BUG ID.
+5. Fix until all tests pass; commit with the use case and BUG IDs.
 
 | Standard | Control | What to do |
 |---|---|---|

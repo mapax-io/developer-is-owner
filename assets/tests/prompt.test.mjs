@@ -21,7 +21,7 @@ test("extractPromptBlock fails without a fence", () => {
 
 test("parseProfileTable reads every artifact row", () => {
   const rows = parseProfileTable(profiles);
-  assert.equal(rows.length, 8);
+  assert.equal(rows.length, 10);
   assert.equal(rows[1].artifact, "Use case");
   assert.match(rows[1].DevOps, /Operational scenario/);
 });

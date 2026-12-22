@@ -6,9 +6,9 @@ DIO is project-agnostic. The same pipeline, numbering, history and change-contro
 
 ## Why
 
-- **Nothing is coded before it is designed and tested.** Requirements become stories, stories become use cases, use cases become diagrams, diagrams become an empty skeleton, the skeleton gets failing tests, and only then is anything implemented.
+- **Nothing is coded before it is designed and tested.** Requirements become stories, stories become use cases, use cases become diagrams, the infrastructure is set up, diagrams become an empty skeleton, the skeleton gets failing tests, and only then is anything implemented.
 - **Everything traces both ways.** REQ → Q → US → UC → data → sequence step → method → test → commit → history entry.
-- **Nothing changes silently.** Every change is one numbered commit plus one numbered history entry. Changes to approved work go through a change request.
+- **Nothing changes silently.** Every change is one numbered commit plus one numbered history entry, and after the skeleton every commit names its use case, the methods it fills in or changes, and the tests that now pass. Changes to approved work go through a change request.
 - **Assurance, not "AI toy".** Controls drawn from ISO/IEC 27001:2022 Annex A and SOC 2, checked against OWASP ASVS and NIST SSDF, with an evidence pack per release.
 
 ## Website
@@ -31,7 +31,7 @@ To preview locally: `python3 -m http.server` in the repo root, then open http://
 | [templates/project-instructions.md](templates/project-instructions.md) | Paste-ready instructions for an AI assistant (Claude project instructions, `CLAUDE.md`, `AGENTS.md`, Cursor rules) |
 | [templates/docs/](templates/docs/) | The `docs/` folder every DIO project starts with, each file pre-formatted |
 | [templates/.github/](templates/.github/) | Pull request template and a CI workflow that enforces DIO rules and runs security scans |
-| [tools/dio_check.py](tools/dio_check.py) | Checker for commit message format, commit numbering and `docs/HISTORY.md` entries |
+| [tools/dio_check.py](tools/dio_check.py) | Checker for commit message format, commit order, use case, method and test lines, commit numbering and `docs/HISTORY.md` entries |
 | [index.html](index.html), [assets/](assets/), [vercel.json](vercel.json) | The website and prompt builder; `assets/prompt.js` builds the prompt, `assets/vendor/` holds pinned copies of marked and DOMPurify |
 | [HISTORY.md](HISTORY.md) | This repo's own update history, kept by DIO's rules |
 
