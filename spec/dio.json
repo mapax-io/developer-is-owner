@@ -2,10 +2,12 @@
   "name": "Developer is Owner",
   "short_name": "DIO",
   "spec_version": 1,
-  "version": "U-009 · 2026-12-22",
+  "version": "v1.0.0",
+  "update": "U-010 · 2026-12-22",
   "summary": "A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.",
   "how_to_use": [
     "Read this file before doing any work on a project that follows DIO.",
+    "Follow the DIO version named in the project's instructions. If this file has another version, tell the developer; moving to it is the developer's decision.",
     "Find the current phase: the first phase whose gate has not been approved in docs/HISTORY.md.",
     "Do only that phase's steps, produce its outputs, apply its standards, and check its exit criteria.",
     "Before asking for a gate, run python tools/dio_knowledge.py gaps; close each gap or name it to the developer.",

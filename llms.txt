@@ -4,6 +4,8 @@
 
 Instructions for AI models: before working on a project that follows DIO, read spec/steps.md (or spec/dio.json if you parse JSON). Find the current phase, do only that phase's steps, apply its standards, check its exit criteria, then stop at the gate and ask the developer for approval. Never approve a gate, merge to main, change a test to make it pass, or call the work certified.
 
+The version is in the `version` and `update` fields of spec/dio.json. The links below give the newest version on main; for a fixed one, replace `main` in the link with its release tag (listed in RELEASES.md).
+
 ## Machine-readable spec
 
 - [spec/dio.json](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/spec/dio.json): phases, steps, inputs, outputs, templates, standards per step, exit criteria, gates, update / change request / bug methods
@@ -14,6 +16,7 @@ Instructions for AI models: before working on a project that follows DIO, read s
 - [SDLC.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/SDLC.md): the full handbook with reasoning and examples
 - [STANDARDS.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/STANDARDS.md): how each standard maps onto DIO
 - [templates/project-instructions.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/templates/project-instructions.md): the project prompt to give an AI assistant
+- [RELEASES.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/RELEASES.md): what each version contains and when the version number goes up
 
 ## Optional
 

@@ -2,7 +2,7 @@
 
 <!-- Generated from spec/dio.json by tools/build_steps.py. Do not edit by hand. -->
 
-**Version:** U-009 · 2026-12-22
+**Version:** v1.0.0 · U-010 · 2026-12-22
 
 > A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.
 
@@ -13,11 +13,12 @@ The same content is in [dio.json](dio.json) for tools.
 ## How to use this playbook
 
 1. Read this file before doing any work on a project that follows DIO.
-2. Find the current phase: the first phase whose gate has not been approved in docs/HISTORY.md.
-3. Do only that phase's steps, produce its outputs, apply its standards, and check its exit criteria.
-4. Before asking for a gate, run python tools/dio_knowledge.py gaps; close each gap or name it to the developer.
-5. Stop at the gate and ask the developer for approval. Never start the next phase without it.
-6. Record every change with the update method.
+2. Follow the DIO version named in the project's instructions. If this file has another version, tell the developer; moving to it is the developer's decision.
+3. Find the current phase: the first phase whose gate has not been approved in docs/HISTORY.md.
+4. Do only that phase's steps, produce its outputs, apply its standards, and check its exit criteria.
+5. Before asking for a gate, run python tools/dio_knowledge.py gaps; close each gap or name it to the developer.
+6. Stop at the gate and ask the developer for approval. Never start the next phase without it.
+7. Record every change with the update method.
 
 ## Rules
 

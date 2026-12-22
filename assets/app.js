@@ -189,9 +189,28 @@ const HOME_CARDS = `<div class="cards">
   <a class="card" href="#/templates"><strong>Templates</strong><span>The docs/ folder, PR template and CI checks</span></a>
 </div>`;
 
+// The version comes from the spec, so the site never shows another one. Without it the page still works.
+async function versionText() {
+  try {
+    const { version, update } = JSON.parse(await fetchText("spec/dio.json"));
+    return { version, update };
+  } catch {
+    return null;
+  }
+}
+
+async function showVersion() {
+  const v = await versionText();
+  if (!v) return;
+  const link = document.getElementById("version");
+  link.textContent = v.version;
+  link.hidden = false;
+}
+
 // The home page is built here, not read from README.md: Vercel's static hosting
 // never serves a root README.md (it is on its STATIC_EXCLUDED_FILES list).
-function showHome() {
+async function showHome() {
+  const version = await versionText();
   toc.replaceChildren();
   content.innerHTML = `<h1>Developer is Owner</h1>
     <p class="lead">A design-first, test-first, fully traceable lifecycle for building with an AI assistant, where the developer owns every decision and the AI drafts and implements only what the developer has approved.</p>
@@ -204,6 +223,7 @@ function showHome() {
       <li>Make the first commit <code>#1 [DESIGN] Adopt Developer is Owner</code> with history entry <code>U-001</code>.</li>
       <li>Start Phase 1 of the <a href="#/handbook">handbook</a>: requirements.</li>
     </ol>
+    ${version ? `<p class="muted">Version ${escapeHtml(version.version)} · ${escapeHtml(version.update)} · <a href="#/doc/RELEASES.md">Releases</a></p>` : ""}
     <p class="muted">Source, history and license: <a href="${REPO}">${REPO.replace("https://", "")}</a></p>`;
 }
 
@@ -219,7 +239,7 @@ async function route() {
     else if (section === "templates") showTemplates();
     else if (section === "prompt") await showPrompt();
     else if (section === "doc" && rest.length) await showMarkdown(rest.join("/"));
-    else showHome();
+    else await showHome();
   } catch (err) {
     content.innerHTML = `<h1>Not found</h1><p class="muted">${escapeHtml(err.message)}</p>`;
     toc.replaceChildren();
@@ -230,4 +250,5 @@ async function route() {
 }
 
 addEventListener("hashchange", route);
+showVersion();
 route();

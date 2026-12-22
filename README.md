@@ -35,6 +35,7 @@ To preview locally: `python3 -m http.server` in the repo root, then open http://
 | [tools/dio_check.py](tools/dio_check.py) | Checker for commit message format, commit order, use case, method and test lines, commit numbering and `docs/HISTORY.md` entries |
 | [tools/dio_knowledge.py](tools/dio_knowledge.py) | Project knowledge: builds a generated SQLite database from a project's documents and commits, and answers `search`, `impact` (what a change affects) and `gaps` (what is missing); `map` and `cards` give a mind map and flashcards, and `view` puts all of it on one offline page, using [tools/dio_view.html](tools/dio_view.html) |
 | [index.html](index.html), [assets/](assets/), [vercel.json](vercel.json) | The website and prompt builder; `assets/prompt.js` builds the prompt, `assets/vendor/` holds pinned copies of marked and DOMPurify |
+| [RELEASES.md](RELEASES.md) | DIO's own releases, and when its version number goes up |
 | [HISTORY.md](HISTORY.md) | This repo's own update history, kept by DIO's rules |
 
 ## Adopt DIO in a project
@@ -49,7 +50,9 @@ To check it was applied, ask the assistant in a new session to list the phases a
 
 ## Version
 
-DIO itself is versioned by its own history: its version is the newest update number and date in [HISTORY.md](HISTORY.md). The handbook (`SDLC.md`) and the spec (`spec/dio.json`, `spec/steps.md`) show it at the top, and every update changes it there.
+DIO has a release version, such as `v1.0.0`, and an update number, such as `U-010`. The release version tells you whether moving to a newer DIO affects your project; the update number points to the exact change in [HISTORY.md](HISTORY.md). The handbook, the spec, the website and every prompt show both.
+
+[RELEASES.md](RELEASES.md) lists the releases and says when the major, minor and patch numbers go up. Each release is a git tag on `main`, so a project can stay on one version by linking to the tag instead of `main`.
 
 ## License
 

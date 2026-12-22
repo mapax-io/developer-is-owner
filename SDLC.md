@@ -1,6 +1,8 @@
 # Developer is Owner: SDLC handbook
 
-**Version:** U-009 · 2026-12-22
+**Version:** v1.0.0 · U-010 · 2026-12-22
+
+The first number is the release, the U-number is the exact update. [RELEASES.md](RELEASES.md) says what each release contains and when the number goes up. A project names the DIO version it follows in its assistant instructions. It moves to a newer one by the update method (§13), and through a change request (§14) when the major number goes up.
 
 Developer is Owner (DIO) is a design-first, test-first lifecycle in which the developer approves every artifact before the next one is built, and an AI assistant only drafts and fills in what the developer has approved.
 
