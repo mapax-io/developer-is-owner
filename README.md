@@ -26,6 +26,7 @@ To preview locally: `python3 -m http.server` in the repo root, then open http://
 | --- | --- |
 | [SDLC.md](SDLC.md) | The full lifecycle handbook: principles, roles, gates, phases, update method, change requests, bugs, release, security controls |
 | [STANDARDS.md](STANDARDS.md) | What DIO takes from ISO 27001, SOC 2, OWASP (ASVS, Top 10, SAMM), NIST SSDF, SLSA, SBOM, ISO 42001 and DORA, mapped to gates and evidence |
+| [spec/dio.json](spec/dio.json), [spec/steps.md](spec/steps.md), [llms.txt](llms.txt) | Machine-readable DIO for any AI model: every phase with inputs, steps, outputs, templates, exit criteria, gate and the standard controls that apply at that step. `steps.md` is generated from `dio.json` by `tools/build_steps.py` |
 | [profiles/](profiles/) | How each phase maps to a project type: software, DevOps/infrastructure, data/ML |
 | [templates/project-instructions.md](templates/project-instructions.md) | Paste-ready instructions for an AI assistant (Claude project instructions, `CLAUDE.md`, `AGENTS.md`, Cursor rules) |
 | [templates/docs/](templates/docs/) | The `docs/` folder every DIO project starts with, each file pre-formatted |

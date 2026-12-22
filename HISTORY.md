@@ -2,6 +2,21 @@
 
 This repo follows its own rules: every commit is `#<N> [IDs] summary` and adds one entry here, newest first.
 
+## U-005 · 2026-12-22 · Commit #5
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)
+
+**Why:** Let any AI model read DIO step by step, with the standards that apply at each step, without having to interpret the long handbook.
+
+**Changed**
+- Spec: new spec/dio.json, the machine-readable DIO: rules, roles, ID scheme, phases P1 to P10 (goal, inputs, steps, outputs with templates, standards per step, exit criteria, gate), gates G1 to G7, update, change request and bug methods, and a standards catalog.
+- Spec: new spec/steps.md, a plain step-by-step playbook generated from dio.json by the new tools/build_steps.py (never edited by hand).
+- Site: new llms.txt at the root pointing models to the spec; new Steps page in the menu and on the home page.
+- Templates: project-instructions.md tells the assistant to follow spec/steps.md phase by phase.
+- CI: checks that dio.json is valid (known standards, gates, existing templates, phase order) and that steps.md is up to date.
+- Docs: README.md lists the new files.
+- Tests: 9 new spec tests; 32 Python tests and 8 prompt builder tests pass.
+
 ## U-004 · 2026-12-22 · Commit #4
 
 **Use cases:** DESIGN · **Also:** BUG-001 · **Gate:** none (on develop for review before main)

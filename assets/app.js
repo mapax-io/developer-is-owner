@@ -183,6 +183,7 @@ async function showPrompt() {
 const HOME_CARDS = `<div class="cards">
   <a class="card" href="#/handbook"><strong>Read the handbook</strong><span>Principles, gates, phases, update and change request methods, security controls</span></a>
   <a class="card" href="#/prompt"><strong>Build a prompt</strong><span>Instructions for your AI assistant, filled in for your project</span></a>
+  <a class="card" href="#/steps"><strong>Steps for AI models</strong><span>Every phase with its inputs, outputs, exit checks and the standards that apply; also as spec/dio.json and llms.txt</span></a>
   <a class="card" href="#/standards"><strong>Standards</strong><span>ISO 27001, SOC 2, OWASP, NIST SSDF, SLSA and more, mapped to gates</span></a>
   <a class="card" href="#/profiles"><strong>Profiles</strong><span>Software, DevOps / infrastructure, data / ML</span></a>
   <a class="card" href="#/templates"><strong>Templates</strong><span>The docs/ folder, PR template and CI checks</span></a>
@@ -214,6 +215,7 @@ async function route() {
     if (section === "handbook") await showMarkdown("SDLC.md");
     else if (section === "profiles") await showMarkdown(rest.length ? `profiles/${rest.join("/")}.md` : "profiles/README.md");
     else if (section === "standards") await showMarkdown("STANDARDS.md");
+    else if (section === "steps") await showMarkdown("spec/steps.md");
     else if (section === "templates") showTemplates();
     else if (section === "prompt") await showPrompt();
     else if (section === "doc" && rest.length) await showMarkdown(rest.join("/"));

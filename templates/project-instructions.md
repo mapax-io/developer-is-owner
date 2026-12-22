@@ -46,6 +46,7 @@ All work follows the Developer is Owner (DIO) SDLC. The developer owns and appro
 - Separate dev/staging/prod, no production data in tests, no secrets in the repo.
 - Threat models check every OWASP Top 10:2025 category. Track each control's status in docs/security/compliance-matrix.md (ISO 27001, SOC 2, ASVS, NIST SSDF, SLSA); see the DIO STANDARDS.md.
 - Releases ship an SBOM and build provenance (SLSA Build Level 2 target); record DORA metrics in docs/releases.md.
+- The step-by-step spec, with the standards that apply at each phase, is the DIO spec/steps.md (JSON: spec/dio.json). Before each phase, read that phase there and follow its steps, standards and exit criteria.
 - Never call the work "certified"; say "aligned with ISO 27001 Annex A and SOC 2, evidence pack available".
 
 ## Before finishing any piece of work
