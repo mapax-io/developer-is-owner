@@ -14,14 +14,15 @@ const TEMPLATES = [
   ["templates/docs/use-cases.md", "use-cases.md", "UC-xxx with main, alternate and error flows"],
   ["templates/docs/data-design.md", "data-design.md", "Entities, CRUD matrix, other stores"],
   ["templates/docs/sequence/UC-000-template.md", "Sequence diagram", "One per use case"],
-  ["templates/docs/class-diagram.md", "class-diagram.md", "Classes and method trace table"],
+  ["templates/docs/class-diagram.md", "class-diagram.md", "Extracted classes and relations, diagram, method trace table"],
   ["templates/docs/traceability.md", "traceability.md", "REQ to commit matrix"],
   ["templates/docs/change-requests.md", "change-requests.md", "CR-xxx"],
   ["templates/docs/bugs.md", "bugs.md", "BUG-xxx"],
   ["templates/docs/releases.md", "releases.md", "Release notes"],
   ["templates/docs/security/asvs-map.md", "ASVS map", "Security requirements"],
   ["templates/docs/security/threat-models/UC-000-template.md", "Threat model", "STRIDE per use case"],
-  ["templates/docs/security/risk-register.md", "Risk register", "Accepted risks with expiry"],
+  ["templates/docs/security/risk-register.md", "Risk register", "Risks with likelihood, impact and treatment"],
+  ["templates/docs/security/compliance-matrix.md", "Compliance matrix", "Each control's status in this project"],
   ["templates/docs/security/suppliers.md", "Supplier register", "Third parties and AI tools"],
   ["templates/docs/security/incidents.md", "Incidents", "INC-xxx"],
   ["templates/docs/evidence/README.md", "Evidence pack", "What each release ships with"],
@@ -57,6 +58,7 @@ function resolveLink(href, basePath) {
   if (!href || /^[a-z]+:/i.test(href) || href.startsWith("#")) return href;
   const dir = basePath.includes("/") ? basePath.slice(0, basePath.lastIndexOf("/") + 1) : "";
   const path = new URL(href, "https://x/" + dir).pathname.slice(1);
+  if (path === "README.md") return "#/"; // Vercel never serves the root README.md, so the home page stands in for it
   if (path.endsWith(".md")) return "#/doc/" + path;
   if (path === "profiles/") return "#/profiles";
   if (path.startsWith("templates/")) return "#/templates";
@@ -107,7 +109,7 @@ async function showMarkdown(path, { before = "" } = {}) {
   const html = window.DOMPurify.sanitize(window.marked.parse(md));
   content.innerHTML = before + html;
   content.querySelectorAll("a[href]").forEach((a) => a.setAttribute("href", resolveLink(a.getAttribute("href"), path)));
-  if (!path.endsWith("SDLC.md") && !path.startsWith("profiles/") && path !== "README.md") {
+  if (!["SDLC.md", "STANDARDS.md"].includes(path) && !path.startsWith("profiles/")) {
     const note = document.createElement("p");
     note.className = "muted";
     note.innerHTML = `Source: <a href="${REPO}/blob/main/${escapeHtml(path)}">${escapeHtml(path)}</a>`;
@@ -181,9 +183,29 @@ async function showPrompt() {
 const HOME_CARDS = `<div class="cards">
   <a class="card" href="#/handbook"><strong>Read the handbook</strong><span>Principles, gates, phases, update and change request methods, security controls</span></a>
   <a class="card" href="#/prompt"><strong>Build a prompt</strong><span>Instructions for your AI assistant, filled in for your project</span></a>
+  <a class="card" href="#/steps"><strong>Steps for AI models</strong><span>Every phase with its inputs, outputs, exit checks and the standards that apply; also as spec/dio.json and llms.txt</span></a>
+  <a class="card" href="#/standards"><strong>Standards</strong><span>ISO 27001, SOC 2, OWASP, NIST SSDF, SLSA and more, mapped to gates</span></a>
   <a class="card" href="#/profiles"><strong>Profiles</strong><span>Software, DevOps / infrastructure, data / ML</span></a>
   <a class="card" href="#/templates"><strong>Templates</strong><span>The docs/ folder, PR template and CI checks</span></a>
 </div>`;
+
+// The home page is built here, not read from README.md: Vercel's static hosting
+// never serves a root README.md (it is on its STATIC_EXCLUDED_FILES list).
+function showHome() {
+  toc.replaceChildren();
+  content.innerHTML = `<h1>Developer is Owner</h1>
+    <p class="lead">A design-first, test-first, fully traceable lifecycle for building with an AI assistant, where the developer owns every decision and the AI drafts and implements only what the developer has approved.</p>
+    <p>The same pipeline, numbering, history and change control work for software, DevOps and infrastructure, and data and ML projects. Only the design artifacts change between them.</p>
+    ${HOME_CARDS}
+    <h2>Adopt it in a project</h2>
+    <ol>
+      <li>Build your project's prompt in the <a href="#/prompt">Prompt builder</a> and paste it into your AI assistant's instructions, or save it as <code>CLAUDE.md</code>.</li>
+      <li>Copy the <a href="#/templates">templates</a> into your project: <code>templates/docs/</code> becomes <code>docs/</code>. Copy <code>tools/dio_check.py</code> and <code>tools/dio_knowledge.py</code> into <code>tools/</code>.</li>
+      <li>Make the first commit <code>#1 [DESIGN] Adopt Developer is Owner</code> with history entry <code>U-001</code>.</li>
+      <li>Start Phase 1 of the <a href="#/handbook">handbook</a>: requirements.</li>
+    </ol>
+    <p class="muted">Source, history and license: <a href="${REPO}">${REPO.replace("https://", "")}</a></p>`;
+}
 
 async function route() {
   const [routePart, anchor] = location.hash.replace(/^#\/?/, "").split("::");
@@ -192,10 +214,12 @@ async function route() {
   try {
     if (section === "handbook") await showMarkdown("SDLC.md");
     else if (section === "profiles") await showMarkdown(rest.length ? `profiles/${rest.join("/")}.md` : "profiles/README.md");
+    else if (section === "standards") await showMarkdown("STANDARDS.md");
+    else if (section === "steps") await showMarkdown("spec/steps.md");
     else if (section === "templates") showTemplates();
     else if (section === "prompt") await showPrompt();
     else if (section === "doc" && rest.length) await showMarkdown(rest.join("/"));
-    else await showMarkdown("README.md").then(() => content.querySelector("h1")?.insertAdjacentHTML("afterend", HOME_CARDS));
+    else showHome();
   } catch (err) {
     content.innerHTML = `<h1>Not found</h1><p class="muted">${escapeHtml(err.message)}</p>`;
     toc.replaceChildren();

@@ -1,0 +1,27 @@
+#1 [DESIGN] Approve design
+===
+#2 [DESIGN] Skeleton from class diagram
+===
+#3 [UC-001] Failing tests for Borrow a book
+
+Fills: none
+Changes: none
+Passes: none
+===
+#4 [UC-002] Failing tests for List my loans
+
+Fills: none
+Changes: none
+Passes: none
+===
+#5 [UC-001] Implement borrowing
+
+Fills: Router.borrow, ILoanService.borrow, IBookRepository.get, ILoanRepository.add, LoanServiceFactory.create
+Changes: none
+Passes: all
+===
+#6 [UC-002] Implement listing loans
+
+Fills: Router.list_loans, ILoanService.list_loans, IMemberRepository.get, ILoanRepository.list_open
+Changes: ILoanService.borrow
+Passes: test_Router_list_loans__normal, test_ILoanService_list_loans__normal, test_get__not_found, test_list_open__normal

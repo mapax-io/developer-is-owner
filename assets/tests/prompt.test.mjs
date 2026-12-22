@@ -21,7 +21,7 @@ test("extractPromptBlock fails without a fence", () => {
 
 test("parseProfileTable reads every artifact row", () => {
   const rows = parseProfileTable(profiles);
-  assert.equal(rows.length, 8);
+  assert.equal(rows.length, 10);
   assert.equal(rows[1].artifact, "Use case");
   assert.match(rows[1].DevOps, /Operational scenario/);
 });
@@ -60,4 +60,12 @@ test("buildPrompt defaults an empty form to a usable prompt", () => {
   assert.match(out, /^# Project: Developer is Owner process/);
   assert.match(out, /^- Type \/ profile: Software$/m);
   assert.match(out, /^- Stack: to be decided in Phase 1$/m);
+});
+
+test("buildPrompt always includes the project knowledge commands", () => {
+  for (const security of [true, false]) {
+    const out = buildPrompt(template, profiles, { ...base, security });
+    assert.match(out, /^## Project knowledge \(search, impact, gaps\)$/m);
+    for (const command of ["search", "impact", "gaps"]) assert.ok(out.includes(`python tools/dio_knowledge.py ${command}`));
+  }
 });

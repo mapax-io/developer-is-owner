@@ -20,6 +20,10 @@ jobs:
           python-version: "3.12"
       - run: pip install pytest
       - run: pytest -q tools/tests
+      - name: Spec is valid and steps.md is up to date
+        run: python tools/build_steps.py --check
+      - name: No gaps in this repo's own documents
+        run: python tools/dio_knowledge.py gaps --strict
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

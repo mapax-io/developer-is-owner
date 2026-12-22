@@ -29,6 +29,8 @@ jobs:
           else
             python tools/dio_check.py
           fi
+      - name: List gaps between documents, methods, tests and commits (add --strict to block on them)
+        run: python tools/dio_knowledge.py gaps
 
   tests:
     name: Tests

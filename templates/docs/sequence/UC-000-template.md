@@ -9,7 +9,7 @@ sequenceDiagram
   participant API as Router
   participant S as IExampleService
   participant R as IExampleRepository
-  User->>API: request(params)
+  User->>API: request(input: Input)
   API->>S: do_thing(input: Input)
   S->>R: get(id: str)
   alt E1 not found
