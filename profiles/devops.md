@@ -8,6 +8,7 @@ Use for infrastructure as code, platform work, CI/CD pipelines, Kubernetes, and 
 - **Use cases:** operational scenarios, each with error flows. Examples: UC-001 Provision staging environment, UC-002 Deploy a service version, UC-003 Roll back a failed deploy, UC-004 Rotate a database secret, UC-005 Restore from backup, UC-006 Scale under load.
 - **Data design:** what state exists and where (IaC state backends, secret stores, config maps, DNS records, inventories), who may read or change it, its classification.
 - **Sequence diagrams:** participants are the operator, CI runner, IaC tool, cluster, cloud APIs, secret store, monitoring. Error flows show what happens when a step fails and how it is recovered.
+- **Class extraction → module extraction:** each participant this project configures (cluster, secret store, monitoring, CI runner) becomes a module; the operator and the cloud APIs do not. A value passed from one participant to another gives a dependency between their modules. Modules no sequence shows (shared networking, naming, tagging) need the developer's justification.
 - **Class diagram → module diagram:** each Terraform module, Helm chart, Ansible role or pipeline job as a box, with its inputs (variables), outputs and the resources it owns; dependencies between modules as arrows. Every input and output traces to a sequence step.
 
 ## Skeleton

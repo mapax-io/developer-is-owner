@@ -7,6 +7,7 @@ Use for applications, APIs, services and libraries.
 - **Use cases:** user-visible behaviour, one per goal an actor has.
 - **Data design:** relational tables, document or vector collections, caches, queues; migrations per change (e.g. Alembic, Prisma, Flyway).
 - **Sequence diagrams:** participants are layers and interfaces (router, service interface, repository interface, external API client).
+- **Class extraction:** a router participant becomes a class; a service, repository or API client participant becomes an interface. Each message gives a relation from the sender to the receiver's interface. Data models come from the data design, implementations and factories from the module structure, and any other class (configuration, helper, base class) from any reason the developer justifies.
 - **Class diagram:** interfaces, implementations, a factory per module, DTOs, data models, full method signatures.
 - **Architecture rule (recommended):** each concern (auth, database, storage, search, payments...) is a module behind an interface, created by a factory; services depend only on interfaces.
 

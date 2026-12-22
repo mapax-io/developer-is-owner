@@ -47,7 +47,7 @@ To check it was applied, ask the assistant in a new session to list the phases a
 
 ## Version
 
-DIO itself is versioned by its own history. See [HISTORY.md](HISTORY.md).
+DIO itself is versioned by its own history: its version is the newest update number and date in [HISTORY.md](HISTORY.md). The handbook (`SDLC.md`) and the spec (`spec/dio.json`, `spec/steps.md`) show it at the top, and every update changes it there.
 
 ## License
 

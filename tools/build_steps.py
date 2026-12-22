@@ -25,7 +25,7 @@ PHASE_KEYS = ("id", "order", "name", "goal", "inputs", "steps", "outputs", "stan
 def validate(spec: dict, root: Path = ROOT) -> list[str]:
     """Return a list of problems; empty means the spec is valid."""
     errors: list[str] = []
-    for key in ("name", "summary", "how_to_use", "rules", "roles", "ids", "standards", "phases", "gates", "methods"):
+    for key in ("name", "version", "summary", "how_to_use", "rules", "roles", "ids", "standards", "phases", "gates", "methods"):
         if key not in spec:
             errors.append(f"missing top-level key: {key}")
     if errors:
@@ -87,6 +87,8 @@ def render(spec: dict) -> str:
         f"# {spec['name']} ({spec['short_name']}): step-by-step playbook",
         "",
         "<!-- Generated from spec/dio.json by tools/build_steps.py. Do not edit by hand. -->",
+        "",
+        f"**Version:** {spec['version']}",
         "",
         f"> {spec['summary']}",
         "",

@@ -2,6 +2,8 @@
 
 <!-- Generated from spec/dio.json by tools/build_steps.py. Do not edit by hand. -->
 
+**Version:** U-006 · 2026-12-22
+
 > A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.
 
 This file is written for AI models and people alike. Each phase lists what to read, what to do,
@@ -299,7 +301,7 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 
 ## P7 · Class diagram
 
-**Goal:** Interfaces, classes and methods extracted from the sequence diagrams, each method traceable.
+**Goal:** Classes, relations and methods extracted from the sequence diagrams and the other design sources, then drawn, each one traceable.
 
 **Read first:**
 
@@ -308,10 +310,16 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 
 **Do:**
 
-1. Write docs/class-diagram.md in Mermaid classDiagram: interfaces, implementations, a factory per module, DTOs, data models.
-2. Give every method its full signature: typed parameters, return type, errors raised.
-3. Fill the trace table: each method and the sequence steps it comes from.
-4. Remove methods with no sequence step; add methods for messages with none.
+1. Extract the classes into the 'Extracted classes' table of docs/class-diagram.md, starting with the participants of every sequence diagram: a participant called only by actors becomes a class, any other participant becomes an interface, and parameter and reply types become DTOs. Actors and outside systems are not classes. The same participant in several use cases is one class.
+2. Add the classes that sequence diagrams do not show: data models from the data design, an implementation and a factory for each interface from the module structure, and any other class the design needs for any other reason (the list of sources is open). Record the source of every class.
+3. For every class that does not come from a sequence diagram, ask the developer for a short justification of why it is needed and record it. You may propose the class and help word the text, but never fill it in on your own. One text may cover a group, such as all factories. Do not draw a class without one.
+4. Extract the relations into the 'Extracted relations' table: from messages, the sender's class uses the receiver's interface, and that interface depends on the types its messages carry or return; relations between data models come from the data design; realizes and creates come from the module structure; inheritance is optional and needs its own justification from the developer. Record the source of every relation.
+5. Point relations between modules at interfaces, never at another module's implementation.
+6. Do not draw a class or relation with no source. Correct a gap in the sequence diagrams or data design there first, then extract again.
+7. Draw the Mermaid classDiagram in docs/class-diagram.md from the two tables: interfaces, implementations, a factory per module, DTOs, data models, and any other justified class.
+8. Give every method its full signature: typed parameters, return type, errors raised.
+9. Fill the trace table: each method and the sequence steps it comes from, or its class's source if the class is not in any sequence diagram (such as a factory's create).
+10. Remove methods with neither; add methods for sequence messages with none.
 
 **Produce:**
 
@@ -327,13 +335,16 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 
 **Exit criteria:**
 
-- Every method traces to a sequence step and every message to a method.
+- Every participant is in the extracted classes table, and every class and relation in the diagram has a row naming its source.
+- Every method traces to a sequence step or to its class's source, and every sequence message to a method.
+- Every class that does not come from a sequence diagram has a justification from the developer.
 - Traceability matrix has no blank cell up to Methods.
 
 **Gate G4:** stop and ask the developer to approve. The developer checks:
 
 - Data design, threat models, sequence and class diagrams agree
-- Every method traces to a sequence step
+- Every class, relation and method traces to its source
+- Every class not from a sequence diagram has the developer's justification
 - Design freeze: later changes need a change request
 
 Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.

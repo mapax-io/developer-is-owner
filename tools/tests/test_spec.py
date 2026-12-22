@@ -62,3 +62,12 @@ def test_llms_txt_links_the_spec():
     assert text.startswith("# Developer is Owner")
     for path in ("spec/dio.json", "spec/steps.md", "SDLC.md", "STANDARDS.md"):
         assert path in text
+
+
+def test_version_matches_newest_history_entry():
+    history = (ROOT / "HISTORY.md").read_text(encoding="utf-8")
+    heading = next(line for line in history.splitlines() if line.startswith("## U-"))
+    version = heading.removeprefix("## ").rsplit(" · ", 1)[0]
+    assert load()["version"] == version
+    for path in ("SDLC.md", "spec/steps.md"):
+        assert f"**Version:** {version}\n" in (ROOT / path).read_text(encoding="utf-8")

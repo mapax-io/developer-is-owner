@@ -1,5 +1,7 @@
 # Developer is Owner: SDLC handbook
 
+**Version:** U-006 · 2026-12-22
+
 Developer is Owner (DIO) is a design-first, test-first lifecycle in which the developer approves every artifact before the next one is built, and an AI assistant only drafts and fills in what the developer has approved.
 
 The terms below use software words (class, method, table). For other project types, read them through the matching profile in [profiles/](profiles/).
@@ -48,7 +50,7 @@ A gate is passed when the developer says so in writing; the approval is recorded
 | G1 | Requirements | Each REQ is one testable statement with a source and priority; security level chosen |
 | G2 | User stories | Every approved REQ is covered by at least one story |
 | G3 | Use cases | Every story maps to a use case with main, alternate and error flows |
-| G4 | Class diagram (design freeze) | Data design, threat models, sequence and class diagrams agree; every method traces to a sequence step |
+| G4 | Class diagram (design freeze) | Data design, threat models, sequence and class diagrams agree; every class, relation and method traces to its source; every class not from a sequence diagram has the developer's justification |
 | G5 | Skeleton and tests | Tests cover each method's normal case and error flows, and all fail |
 | G6 | Implementation | The use case's tests and the full suite pass; scans clean; docs match code |
 | G7 | Release | Staging verified, restore tested, evidence pack complete |
@@ -136,7 +138,7 @@ Fields: ID and name, primary and secondary actors (people or external systems), 
 
 ## 11. Phase 6: Sequence diagrams
 
-One file per use case in `docs/sequence/`, named after it, in Mermaid `sequenceDiagram`. Sequence diagrams come **before** the class diagram because layers, classes and methods are extracted from their messages.
+One file per use case in `docs/sequence/`, named after it, in Mermaid `sequenceDiagram`. Sequence diagrams come **before** the class diagram because Phase 7 extracts most classes from their participants, and most methods and relations from their messages.
 
 - Main flow first; each alternate and error flow is an `alt` or `opt` block labelled with its flow ID.
 - Participants are layers and interfaces, not concrete classes.
@@ -145,12 +147,41 @@ One file per use case in `docs/sequence/`, named after it, in Mermaid `sequenceD
 
 ## 12. Phase 7: Class diagram
 
-`docs/class-diagram.md`, in Mermaid `classDiagram`, derived only from the sequence diagrams and data design.
+`docs/class-diagram.md`, in Mermaid `classDiagram`. Extract first, then draw.
 
-- Interfaces, implementations, the factory that creates each module, DTOs, and data models.
+**Step 1: extract the classes** into the "Extracted classes" table. Start with the objects (participants) of every sequence diagram. Not every class appears there. The rest may come from any other source, and every class records its source.
+
+| Source | Gives |
+| --- | --- |
+| Sequence diagrams | A participant called only by actors (router, CLI, scheduled job) becomes a class; any other participant becomes an interface; types of message parameters and replies become DTOs |
+| Data design | Entities become data models |
+| Module structure | Each interface gets an implementation and a factory |
+| Any other reason | Whatever else the design needs, such as configuration, a shared helper or a base class. This list is open: the developer is not limited to these sources |
+
+**Every class that does not come from a sequence diagram needs a justification:** a short text from the developer saying why the class is needed. The AI may propose a class and help word its justification, but it asks the developer for it and never fills it in on its own. One text may cover a group, such as all factories. A class without a justification is not drawn.
+
+- An actor or a system outside the project is not a class. An outside system is reached through a client interface, which must itself be a participant.
+- The same participant in several use cases is one class; its source lists all of them.
+
+**Step 2: extract the relations** into the "Extracted relations" table, starting with the messages between those objects.
+
+| Source | Relation | Mermaid |
+| --- | --- | --- |
+| Sequence diagrams: A sends B a message | A's class uses B's interface | `A --> IB` |
+| Sequence diagrams: a message to B carries or returns type T | B's interface depends on T | `IB ..> T` |
+| Data design: two entities are related | The same relation and multiplicity | `T "1" --> "*" U` |
+| Module structure | An implementation realizes its interface; a factory creates it | `IB <\|.. B`, `BFactory ..> IB` |
+| Any other reason | Relations of the other justified classes, and any inheritance, which is optional and needs its own justification because sequence diagrams do not show it | `Parent <\|-- Child` |
+
+- Relations between modules point at interfaces, never at another module's implementation, so the classes stay loosely coupled.
+- A class or relation with no source is not drawn. A gap in the sequence diagrams or data design is corrected there first, then extracted again.
+
+**Step 3: draw the class diagram** from the two tables.
+
+- Interfaces, implementations, the factory that creates each module, DTOs, data models, and any other justified class.
 - Every method has its full signature: typed parameters, return type, errors raised.
-- A trace table lists each method and the sequence steps it comes from.
-- A method with no sequence step is removed; a sequence message with no method is added.
+- A trace table lists each method and the sequence steps it comes from. A method of a class that is not in any sequence diagram, such as a factory's `create`, names that class's source instead.
+- A method with neither is removed; a sequence message with no method is added.
 - **G4, design freeze:** data design, threat models, sequence and class diagrams approved together. After G4, changes to them are change requests.
 
 ## 12a. Phase 8: Skeleton and tests
@@ -289,7 +320,7 @@ docs/
   use-cases.md          UC-xxx + use case diagram
   data-design.md        entity diagram, specs, CRUD matrix, other stores
   sequence/UC-xxx.md    one per use case
-  class-diagram.md      classes + method trace table
+  class-diagram.md      extracted classes and relations, diagram, method trace table
   traceability.md       REQ to commit matrix
   change-requests.md    CR-xxx
   bugs.md               BUG-xxx

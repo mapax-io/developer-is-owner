@@ -14,7 +14,7 @@ const TEMPLATES = [
   ["templates/docs/use-cases.md", "use-cases.md", "UC-xxx with main, alternate and error flows"],
   ["templates/docs/data-design.md", "data-design.md", "Entities, CRUD matrix, other stores"],
   ["templates/docs/sequence/UC-000-template.md", "Sequence diagram", "One per use case"],
-  ["templates/docs/class-diagram.md", "class-diagram.md", "Classes and method trace table"],
+  ["templates/docs/class-diagram.md", "class-diagram.md", "Extracted classes and relations, diagram, method trace table"],
   ["templates/docs/traceability.md", "traceability.md", "REQ to commit matrix"],
   ["templates/docs/change-requests.md", "change-requests.md", "CR-xxx"],
   ["templates/docs/bugs.md", "bugs.md", "BUG-xxx"],

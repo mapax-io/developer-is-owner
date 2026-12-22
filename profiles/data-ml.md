@@ -8,6 +8,7 @@ Use for data pipelines, analytics, and model training and serving.
 - **Use cases:** pipeline runs and their consumers. Examples: UC-001 Ingest daily events, UC-002 Rebuild features, UC-003 Train and evaluate model, UC-004 Promote model, UC-005 Serve prediction. Error flows cover late data, schema drift, quality failures, metric regressions.
 - **Data design:** source and target schemas, datasets and their owners, lineage, PII columns and how they are masked, retention.
 - **Sequence diagrams:** participants are sources, orchestrator (Airflow, Dagster, Temporal, Prefect), transforms, stores, model registry, serving layer.
+- **Class extraction → stage extraction:** each transform, training or serving participant becomes a stage; sources, the orchestrator, stores and the registry do not, but the datasets and models they hold become typed inputs and outputs. Data passed from one stage to another gives a dependency. Components no sequence shows (shared validators, configuration) need the developer's justification.
 - **Class diagram → stage diagram:** each pipeline stage or model component with typed inputs, outputs and parameters.
 
 ## Skeleton
