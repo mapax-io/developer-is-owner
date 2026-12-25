@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 960" font-family="'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Sans MS', 'Comic Neue', cursive, sans-serif">
+<metadata id="dio">
+source: SDLC.md#2-pipeline f25c4bbf88f841a7
+source: SDLC.md#3-roles 63cc12a8081be0a7
+source: SDLC.md#4-gates 92059aa2924b17bf
+source: SDLC.md#13-update-method 19fa7c41f5660e98
+source: SDLC.md#14-change-request-method 563d215b8f2a583e
+source: SDLC.md#15-bug-method f96cc860b9db8041
+approved: 2026-12-22 by Noaman Faisal Bin, drawing 7b77adac418a43ff
+</metadata>
+<title>The DIO pipeline on one page</title>
+<desc>Ten phases from requirements to release, the seven gates the developer approves between them, and the update, change request and bug methods that run alongside.</desc>
+<rect width="1200" height="960" fill="#fffdf7"/>
+<text x="60" y="62" font-size="38" fill="#2b2b33" text-anchor="start" font-weight="700">Developer is Owner: the pipeline</text>
+<path d="M60.6 76.3Q356.1 74.2 655.1 75.5" stroke="#d9601a" stroke-width="4" fill="none" stroke-linecap="round"/>
+<text x="60" y="108" font-size="19" fill="#2b2b33" text-anchor="start" font-weight="400">Ten phases. Seven gates. No phase starts until the gate before it is approved.</text>
+<path d="M58.2 158.0Q128.0 153.4 195.7 156.3Q192.7 200.0 195.7 243.3Q128.0 238.2 58.9 242.5Q63.6 200.0 60.3 157.6Z" fill="#d8eafb" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M61.9 156.2Q128.0 161.6 195.2 156.6Q192.9 200.0 195.2 243.3Q128.0 238.8 60.3 242.6Q59.0 200.0 60.2 156.3Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="128" y="184" font-size="15" fill="#2f6fb5" text-anchor="middle" font-weight="700">P1</text>
+<text x="128" y="214" font-size="16.5" fill="#2b2b33" text-anchor="middle" font-weight="700">Requirements</text>
+<path d="M297.3 212.3L280.8 230.3L255.6 230.7L237.6 212.4L236.7 187.1L255.7 169.3L280.7 168.5L299.1 187.6Z" fill="#ffe08a" stroke="#d9601a" stroke-width="3" stroke-linejoin="round"/>
+<text x="268" y="208" font-size="22" fill="#d9601a" text-anchor="middle" font-weight="700">G1</text>
+<text x="268" y="256" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">testable,</text>
+<text x="268" y="274" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">with a source</text>
+<path d="M329.9 156.5Q396.0 157.2 465.0 156.6Q463.9 200.0 462.2 242.7Q396.0 244.6 328.3 243.5Q326.5 200.0 328.8 158.4Z" fill="#d8eafb" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M328.3 157.8Q396.0 161.4 465.8 157.9Q465.3 200.0 462.2 242.8Q396.0 243.5 330.0 243.3Q326.3 200.0 327.5 158.7Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="396" y="184" font-size="15" fill="#2f6fb5" text-anchor="middle" font-weight="700">P2</text>
+<text x="396" y="214" font-size="16.5" fill="#2b2b33" text-anchor="middle" font-weight="700">Queries</text>
+<path d="M488.1 157.8Q558.0 154.7 624.5 156.2Q628.1 200.0 624.5 241.0Q558.0 240.9 491.5 240.3Q489.6 200.0 490.2 159.5Z" fill="#d8eafb" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M491.3 159.5Q558.0 155.8 625.7 157.4Q629.1 200.0 627.8 240.6Q558.0 238.8 488.9 240.9Q489.9 200.0 490.4 157.1Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="558" y="184" font-size="15" fill="#2f6fb5" text-anchor="middle" font-weight="700">P3</text>
+<text x="558" y="214" font-size="16.5" fill="#2b2b33" text-anchor="middle" font-weight="700">User stories</text>
+<path d="M715.1 212.5L698.5 230.7L672.9 231.0L655.5 212.8L655.0 187.9L672.9 168.7L699.1 168.7L716.2 187.5Z" fill="#ffe08a" stroke="#d9601a" stroke-width="3" stroke-linejoin="round"/>
+<text x="686" y="208" font-size="22" fill="#d9601a" text-anchor="middle" font-weight="700">G2</text>
+<text x="686" y="256" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">every REQ</text>
+<text x="686" y="274" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">has a story</text>
+<path d="M778.4 158.5Q848.0 153.6 914.3 156.8Q913.3 200.0 915.4 240.2Q848.0 237.0 778.6 240.4Q778.9 200.0 778.1 159.5Z" fill="#d8eafb" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M780.5 156.6Q848.0 155.5 915.4 157.5Q913.0 200.0 917.4 244.0Q848.0 241.7 779.9 240.3Q776.8 200.0 779.4 157.1Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="848" y="184" font-size="15" fill="#2f6fb5" text-anchor="middle" font-weight="700">P4</text>
+<text x="848" y="214" font-size="16.5" fill="#2b2b33" text-anchor="middle" font-weight="700">Use cases</text>
+<path d="M1021.4 212.2L1002.1 231.7L977.3 229.5L959.4 212.1L959.4 186.8L977.0 169.0L1002.4 169.9L1019.6 187.1Z" fill="#ffe08a" stroke="#d9601a" stroke-width="3" stroke-linejoin="round"/>
+<text x="990" y="208" font-size="22" fill="#d9601a" text-anchor="middle" font-weight="700">G3</text>
+<text x="990" y="256" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">every story</text>
+<text x="990" y="274" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">has a use case</text>
+<path d="M197.3 198.9Q214.3 202.2 231.2 201.9" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M231.3 201.0Q228.1 205.3 219.5 205.7" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M228.1 199.1Q224.1 193.4 219.6 195.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M305.7 202.0Q317.7 199.6 325.8 199.5" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M322.8 198.8Q317.1 200.7 315.1 207.3" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M324.6 201.2Q322.0 197.0 312.9 195.0" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M467.0 199.9Q479.3 202.3 484.7 201.2" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M487.9 199.6Q479.9 205.2 476.2 207.5" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M484.5 198.6Q483.1 194.5 478.2 195.6" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M629.9 200.6Q635.2 202.6 647.4 200.2" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M649.9 200.6Q640.3 198.9 638.7 207.4" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M649.3 198.8Q642.8 200.1 637.6 193.5" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M721.0 199.7Q746.9 200.7 774.5 201.6" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M776.3 201.6Q770.1 202.5 766.3 207.3" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M776.1 198.1Q771.3 197.4 766.3 193.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M916.7 199.9Q931.0 202.4 952.9 200.2" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M952.2 201.1Q945.9 203.0 941.0 205.9" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M953.1 200.0Q945.3 195.4 942.8 195.4" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M1026 200C1130 200 1130 312 1000 314L170 316C120 316 112 326 112 342" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-dasharray="9 7" stroke-linecap="round"/>
+<path d="M112.5 340.0Q115.3 346.5 112.0 354.8" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M111.9 355.8Q108.8 349.6 107.1 346.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M112.2 355.8Q118.4 347.4 119.0 343.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M58.5 359.8Q128.0 355.7 195.0 358.3Q197.4 402.0 197.1 445.6Q128.0 440.5 60.9 444.6Q57.1 402.0 61.5 361.9Z" fill="#d8eafb" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M58.9 361.8Q128.0 359.0 195.9 362.0Q198.7 402.0 194.6 443.7Q128.0 444.2 59.4 442.8Q58.5 402.0 60.9 358.1Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="128" y="386" font-size="15" fill="#2f6fb5" text-anchor="middle" font-weight="700">P5</text>
+<text x="128" y="416" font-size="16.5" fill="#2b2b33" text-anchor="middle" font-weight="700">Data design</text>
+<path d="M252.2 359.8Q320.0 355.2 387.3 360.5Q388.1 402.0 386.3 445.9Q320.0 446.9 253.9 442.4Q250.1 402.0 250.2 361.1Z" fill="#d8eafb" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M251.1 358.5Q320.0 359.2 389.6 361.3Q386.1 402.0 386.6 445.7Q320.0 444.7 252.8 442.4Q248.5 402.0 252.8 359.7Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="320" y="386" font-size="15" fill="#2f6fb5" text-anchor="middle" font-weight="700">P6</text>
+<text x="320" y="408" font-size="17" fill="#2b2b33" text-anchor="middle" font-weight="700">Sequence</text>
+<text x="320" y="429" font-size="17" fill="#2b2b33" text-anchor="middle" font-weight="700">diagrams</text>
+<path d="M442.3 361.8Q512.0 361.3 581.2 358.3Q582.8 402.0 578.3 445.5Q512.0 443.5 443.4 444.2Q447.4 402.0 443.1 358.5Z" fill="#d8eafb" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M444.1 359.0Q512.0 356.1 578.6 358.2Q577.6 402.0 579.2 443.2Q512.0 446.6 443.2 444.0Q441.4 402.0 443.4 358.1Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="512" y="386" font-size="15" fill="#2f6fb5" text-anchor="middle" font-weight="700">P7</text>
+<text x="512" y="408" font-size="17" fill="#2b2b33" text-anchor="middle" font-weight="700">Class</text>
+<text x="512" y="429" font-size="17" fill="#2b2b33" text-anchor="middle" font-weight="700">diagram</text>
+<path d="M697.8 414.1L680.9 432.6L655.7 432.4L636.3 414.2L636.6 389.4L655.4 370.6L680.5 371.5L699.0 388.8Z" fill="#ffe08a" stroke="#d9601a" stroke-width="3" stroke-linejoin="round"/>
+<text x="668" y="410" font-size="22" fill="#d9601a" text-anchor="middle" font-weight="700">G4</text>
+<text x="668" y="458" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">design freeze: later</text>
+<text x="668" y="476" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">changes need a CR</text>
+<path d="M198.8 402.5Q222.7 404.7 249.6 401.4" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M248.3 403.0Q241.7 401.9 239.6 406.3" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M251.5 402.7Q242.0 401.9 239.7 395.3" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M388.6 401.8Q414.3 401.7 441.1 403.8" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M441.0 403.9Q441.1 405.2 431.8 407.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M441.9 402.0Q433.3 398.2 431.4 396.3" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M580.4 401.6Q602.0 400.1 628.2 400.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M630.3 402.1Q623.7 402.7 621.6 408.3" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M629.6 401.3Q627.0 402.2 622.5 394.9" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M776.9 340.6Q964.0 335.4 1153.3 341.6Q1153.0 438.0 1152.9 537.2Q964.0 532.4 776.1 536.0Q778.7 438.0 777.2 341.3Z" fill="#fff" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M776.3 341.6Q964.0 341.8 1152.8 338.9Q1148.2 438.0 1150.5 535.4Q964.0 532.0 777.3 536.2Q777.0 438.0 776.5 340.7Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<g transform="translate(818 362) scale(.72)">
+<circle cx="0" cy="0" r="17" fill="#fff" stroke="#2b2b33" stroke-width="2.5"/>
+<path d="M1.2 18.0Q-0.1 35.5 0.0 62.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M0.9 61.0Q-6.2 73.5 -16.7 91.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M1.0 63.9Q9.3 74.6 15.0 91.5" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M1.1 34.5Q-11.2 43.5 -21.4 48.3" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M1.0 33.2Q10.2 23.0 26.3 14.0" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M-6 4q6 7 12 0" stroke="#2b2b33" stroke-width="2" fill="none"/><circle cx="-6" cy="-3" r="1.8" fill="#2b2b33"/><circle cx="6" cy="-3" r="1.8" fill="#2b2b33"/>
+</g>
+<text x="856" y="380" font-size="18" fill="#2b2b33" text-anchor="start" font-weight="700">The developer decides</text>
+<text x="856" y="403" font-size="14" fill="#2b2b33" text-anchor="start" font-weight="400">approves every gate, merges, releases</text>
+<path d="M790.7 438.8Q960.5 437.2 1138.7 439.2" stroke="#b9b9c2" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<g transform="translate(818 480) scale(.72)">
+<path d="M-19.9 -17.1Q0.0 -17.3 18.5 -15.4Q17.6 -1.0 21.9 16.7Q0.0 10.2 -20.2 16.3Q-16.3 -1.0 -20.2 -17.9Z" fill="#fff" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M-21.2 -15.2Q0.0 -19.9 20.3 -18.4Q20.2 -1.0 21.8 13.5Q0.0 18.2 -20.0 16.5Q-18.4 -1.0 -21.1 -15.4Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<path d="M-2.0 -17.0Q-0.1 -27.3 -0.2 -30.8" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<circle cx="0" cy="-33" r="4" fill="#2f6fb5"/><circle cx="-8" cy="-2" r="3.5" fill="#2f6fb5"/><circle cx="8" cy="-2" r="3.5" fill="#2f6fb5"/>
+<path d="M-26.4 19.4Q0.0 18.2 26.4 18.0Q27.0 42.0 26.4 62.5Q0.0 68.3 -24.1 65.6Q-26.7 42.0 -25.5 19.6Z" fill="#fff" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M-23.0 20.4Q0.0 18.6 24.7 19.1Q21.4 42.0 23.4 65.3Q0.0 61.9 -23.3 63.0Q-26.9 42.0 -25.0 18.8Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<path d="M-23.5 35.2Q-34.5 45.6 -41.5 51.7" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M25.9 32.2Q37.0 30.4 42.9 25.8" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M37.1 34.2Q45.0 25.2 49.7 10.5" stroke="#d9601a" stroke-width="4" fill="none" stroke-linecap="round"/>
+</g>
+<text x="872" y="476" font-size="18" fill="#2b2b33" text-anchor="start" font-weight="700">The AI drafts and builds</text>
+<text x="872" y="499" font-size="14" fill="#2b2b33" text-anchor="start" font-weight="400">never approves, merges or deploys</text>
+<path d="M668 484C668 545 640 556 560 557L170 558C122 558 112 566 112 578" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-dasharray="9 7" stroke-linecap="round"/>
+<path d="M111.2 577.0Q111.8 582.7 113.9 591.0" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M112.2 591.6Q110.4 585.7 105.0 581.2" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M112.0 590.9Q112.5 590.5 119.3 584.6" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M59.8 596.6Q128.0 594.9 194.4 597.4Q192.7 640.0 195.0 681.0Q128.0 682.7 61.5 683.0Q59.3 640.0 59.7 598.1Z" fill="#e2f3e8" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M59.5 597.4Q128.0 593.6 195.1 599.9Q193.0 640.0 196.0 682.5Q128.0 685.6 58.9 681.1Q58.0 640.0 59.6 597.8Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="128" y="624" font-size="15" fill="#2f8f5b" text-anchor="middle" font-weight="700">P8</text>
+<text x="128" y="646" font-size="17" fill="#2b2b33" text-anchor="middle" font-weight="700">Skeleton +</text>
+<text x="128" y="667" font-size="17" fill="#2b2b33" text-anchor="middle" font-weight="700">failing tests</text>
+<path d="M317.7 653.0L299.1 669.2L273.9 671.1L254.4 652.6L255.3 627.9L273.5 608.3L299.0 608.5L317.8 627.7Z" fill="#ffe08a" stroke="#d9601a" stroke-width="3" stroke-linejoin="round"/>
+<text x="286" y="648" font-size="22" fill="#d9601a" text-anchor="middle" font-weight="700">G5</text>
+<text x="286" y="696" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">infrastructure builds,</text>
+<text x="286" y="714" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">all tests fail</text>
+<path d="M380.4 596.6Q450.0 598.2 518.7 599.8Q519.8 640.0 518.6 683.1Q450.0 681.6 382.2 680.2Q384.3 640.0 380.9 599.7Z" fill="#e2f3e8" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M382.6 597.2Q450.0 594.3 517.0 598.5Q519.6 640.0 516.4 680.3Q450.0 682.2 382.3 681.6Q379.8 640.0 382.4 596.0Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="450" y="624" font-size="15" fill="#2f8f5b" text-anchor="middle" font-weight="700">P9</text>
+<text x="450" y="646" font-size="17" fill="#2b2b33" text-anchor="middle" font-weight="700">Implement</text>
+<text x="450" y="667" font-size="17" fill="#2b2b33" text-anchor="middle" font-weight="700">by use case</text>
+<path d="M637.9 652.6L621.2 670.9L594.9 670.4L578.2 652.3L576.2 627.1L595.6 610.8L620.6 609.0L638.3 627.7Z" fill="#ffe08a" stroke="#d9601a" stroke-width="3" stroke-linejoin="round"/>
+<text x="608" y="648" font-size="22" fill="#d9601a" text-anchor="middle" font-weight="700">G6</text>
+<text x="608" y="696" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">all tests pass,</text>
+<text x="608" y="714" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">docs match code</text>
+<path d="M702.7 599.7Q770.0 595.3 836.1 597.4Q837.4 640.0 838.7 680.8Q770.0 685.0 703.0 682.0Q699.6 640.0 703.9 597.2Z" fill="#e2f3e8" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M703.3 596.9Q770.0 595.2 839.0 597.2Q841.6 640.0 838.0 680.7Q770.0 679.2 701.7 682.7Q705.6 640.0 700.6 597.6Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="770" y="624" font-size="15" fill="#2f8f5b" text-anchor="middle" font-weight="700">P10</text>
+<text x="770" y="654" font-size="16.5" fill="#2b2b33" text-anchor="middle" font-weight="700">Release</text>
+<path d="M955.7 653.2L938.2 669.2L913.9 670.2L894.4 653.1L894.9 626.8L912.9 610.0L938.3 608.3L957.2 627.9Z" fill="#ffe08a" stroke="#d9601a" stroke-width="3" stroke-linejoin="round"/>
+<text x="926" y="648" font-size="22" fill="#d9601a" text-anchor="middle" font-weight="700">G7</text>
+<text x="926" y="696" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">staging verified,</text>
+<text x="926" y="714" font-size="14" fill="#2b2b33" text-anchor="middle" font-weight="400">restore tested</text>
+<path d="M197.5 639.3Q224.3 639.0 246.7 638.0" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M249.8 638.5Q241.5 641.6 240.4 644.5" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M249.3 639.7Q242.1 639.7 236.8 634.2" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M322.8 639.5Q351.0 643.4 381.6 638.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M381.1 638.2Q374.6 645.3 368.7 643.9" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M381.0 641.6Q378.6 635.2 369.9 633.4" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M519.0 640.9Q548.7 640.9 569.3 639.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M571.7 640.5Q561.3 644.9 562.3 643.8" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M571.8 641.8Q563.2 637.0 560.1 633.3" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M647.7 638.7Q672.4 639.9 701.2 641.0" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M700.4 639.3Q697.9 645.0 689.9 645.1" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M698.8 641.0Q697.5 633.8 689.6 632.6" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M839.3 641.9Q860.3 640.4 889.5 642.0" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M886.4 640.0Q881.4 639.5 879.4 645.5" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M888.5 640.7Q881.2 636.5 879.6 635.7" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M965.4 639.2Q988.3 637.0 1010.3 639.5" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M1009.0 639.0Q1007.2 640.4 999.2 647.2" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M1009.6 642.0Q1005.9 635.8 1000.6 633.3" stroke="#2b2b33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M1017.2 604.6Q1081.0 608.9 1144.4 603.9Q1148.6 640.0 1147.4 677.7Q1081.0 671.4 1015.2 674.5Q1013.5 640.0 1017.9 604.3Z" fill="#e2f3e8" stroke="#2f8f5b" stroke-width="2.5" stroke-linejoin="round"/><path d="M1017.7 603.5Q1081.0 607.7 1145.8 603.0Q1148.2 640.0 1147.8 674.4Q1081.0 677.0 1016.5 674.9Q1014.9 640.0 1014.6 602.8Z" fill="none" stroke="#2f8f5b" stroke-width="1" opacity=".6"/>
+<text x="1081" y="648" font-size="22" fill="#2f8f5b" text-anchor="middle" font-weight="700">Released!</text>
+<text x="60" y="772" font-size="22" fill="#2b2b33" text-anchor="start" font-weight="700">Running alongside, all the time</text>
+<path d="M60.6 780.8Q213.0 782.3 368.0 780.3" stroke="#d9601a" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M60.7 800.7Q230.0 800.1 398.8 803.2Q400.4 858.0 398.3 912.4Q230.0 913.0 60.2 914.6Q56.7 858.0 58.7 802.8Z" fill="#fff8e1" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M59.6 801.1Q230.0 800.1 401.8 801.2Q400.5 858.0 399.4 913.7Q230.0 917.6 62.0 913.5Q57.6 858.0 60.9 800.8Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="230" y="834" font-size="20" fill="#2b2b33" text-anchor="middle" font-weight="700">Update method</text>
+<text x="230" y="864" font-size="16" fill="#2b2b33" text-anchor="middle" font-weight="400">every change: one numbered</text>
+<text x="230" y="888" font-size="16" fill="#2b2b33" text-anchor="middle" font-weight="400">commit, one history entry</text>
+<path d="M428.0 803.6Q600.0 801.2 771.3 801.6Q773.1 858.0 769.8 912.7Q600.0 909.1 430.2 914.6Q433.3 858.0 428.4 802.5Z" fill="#fff8e1" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M429.5 802.0Q600.0 798.5 769.1 802.1Q773.4 858.0 768.4 914.0Q600.0 917.0 431.9 912.8Q427.0 858.0 431.8 803.9Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="600" y="834" font-size="20" fill="#2b2b33" text-anchor="middle" font-weight="700">Change request method</text>
+<text x="600" y="864" font-size="16" fill="#2b2b33" text-anchor="middle" font-weight="400">approved work changes only</text>
+<text x="600" y="888" font-size="16" fill="#2b2b33" text-anchor="middle" font-weight="400">through a change request</text>
+<path d="M799.9 800.2Q970.0 806.3 1139.6 803.6Q1141.0 858.0 1141.3 912.6Q970.0 916.9 798.9 913.6Q802.8 858.0 801.3 800.7Z" fill="#fff8e1" stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round"/><path d="M798.9 801.6Q970.0 802.2 1139.5 800.5Q1138.0 858.0 1140.9 915.6Q970.0 909.4 800.2 915.0Q796.3 858.0 801.4 800.5Z" fill="none" stroke="#2b2b33" stroke-width="1" opacity=".6"/>
+<text x="970" y="834" font-size="20" fill="#2b2b33" text-anchor="middle" font-weight="700">Bug method</text>
+<text x="970" y="864" font-size="16" fill="#2b2b33" text-anchor="middle" font-weight="400">write a failing test first,</text>
+<text x="970" y="888" font-size="16" fill="#2b2b33" text-anchor="middle" font-weight="400">then fix the bug</text>
+</svg>

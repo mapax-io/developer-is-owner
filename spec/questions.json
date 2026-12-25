@@ -1,0 +1,20 @@
+{
+  "note": "The questions a project's prompt is built from. The Claude connector asks them, and the website's prompt builder has the same fields. A question with kinds applies only to those kinds of project.",
+  "questions": [
+    { "id": "kind", "group": "The project", "question": "What kind of project is it: an application or data work, infrastructure and operations, or both together?", "options": ["software", "devops", "both"], "required": true },
+    { "id": "name", "group": "The project", "question": "What is the project called?", "required": true },
+    { "id": "about", "group": "The project", "question": "What is it for? One or two sentences.", "required": true },
+    { "id": "users", "group": "The project", "question": "Who will use it?" },
+    { "id": "features", "group": "The project", "question": "What are the main things it must do? Three to five are enough.", "multiple": true },
+    { "id": "profile", "group": "The application", "question": "Is the application ordinary software, data / machine learning, or both?", "options": ["Software", "Data-ML"], "multiple": true, "kinds": ["software", "both"], "default": "Software" },
+    { "id": "stack", "group": "The application", "question": "Which languages, frameworks and databases do you want, or already use?", "kinds": ["software", "both"], "default": "decided in phase 1" },
+    { "id": "asvs", "group": "The application", "question": "How strict must the application's security be? 1 is basic, 2 suits most applications, 3 is for high-risk ones such as banking or health.", "options": [1, 2, 3], "kinds": ["software", "both"], "default": 2 },
+    { "id": "platform", "group": "The infrastructure", "question": "Where should it run?", "suggestions": ["Local machine only", "Docker Compose on a server", "Servers without containers", "Managed containers or serverless", "Managed Kubernetes", "Self-hosted Kubernetes"], "kinds": ["devops", "both"], "default": "compared in the solution architecture phase" },
+    { "id": "hosting", "group": "The infrastructure", "question": "Who hosts it?", "suggestions": ["Local machine or lab", "Own servers or data centre", "Public cloud", "Own servers and public cloud"], "kinds": ["devops", "both"], "default": "compared in the solution architecture phase" },
+    { "id": "environments", "group": "The infrastructure", "question": "Which environments do you want?", "suggestions": ["local", "development", "staging", "production"], "multiple": true, "kinds": ["devops", "both"], "default": "proposed in the solution architecture phase" },
+    { "id": "tools", "group": "The infrastructure", "question": "Which infrastructure tools do you already use or want?", "kinds": ["devops", "both"], "default": "compared in the solution architecture phase" },
+    { "id": "securityNeeds", "group": "The infrastructure", "question": "Are there security or compliance needs, such as where data must stay or who may have access?", "kinds": ["devops", "both"], "default": "asked in the requirements phase" },
+    { "id": "reporting", "group": "The infrastructure", "question": "What should be monitored, and who needs which report?", "kinds": ["devops", "both"], "default": "asked in the requirements phase" },
+    { "id": "rules", "group": "Rules", "question": "Are there other rules the assistant must always follow in this project?", "multiple": true }
+  ]
+}

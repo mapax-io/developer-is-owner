@@ -1,40 +1,83 @@
 # Profile: DevOps and infrastructure
 
-Use for infrastructure as code, platform work, CI/CD pipelines, Kubernetes, and operations runbooks.
+Use for infrastructure as code, platform work, CI/CD pipelines, Kubernetes or Docker environments, monitoring, and operations.
 
-## Artifacts
+A DevOps project does not follow the software phases. It has its own ten steps, with the same seven gates approved by the developer, the same commit and history rules, and the same tools. The full steps are in the [DevOps playbook](../spec/devops-steps.md), and the assistant's instructions in the [DevOps prompt](../templates/project-instructions-devops.md).
 
-- **Requirements:** availability targets (SLOs), recovery objectives (RPO/RTO), cost limits, compliance needs, environments.
-- **Use cases:** operational scenarios, each with error flows. Examples: UC-001 Provision staging environment, UC-002 Deploy a service version, UC-003 Roll back a failed deploy, UC-004 Rotate a database secret, UC-005 Restore from backup, UC-006 Scale under load.
-- **Data design:** what state exists and where (IaC state backends, secret stores, config maps, DNS records, inventories), who may read or change it, its classification.
-- **Sequence diagrams:** participants are the operator, CI runner, IaC tool, cluster, cloud APIs, secret store, monitoring. Error flows show what happens when a step fails and how it is recovered.
-- **Class extraction → module extraction:** each participant this project configures (cluster, secret store, monitoring, CI runner) becomes a module; the operator and the cloud APIs do not. A value passed from one participant to another gives a dependency between their modules. Modules no sequence shows (shared networking, naming, tagging) need the developer's justification.
-- **Class diagram → module diagram:** each Terraform module, Helm chart, Ansible role or pipeline job as a box, with its inputs (variables), outputs and the resources it owns; dependencies between modules as arrows. Every input and output traces to a sequence step.
+## The ten steps
 
-## Infrastructure commits
+| Step | Question it answers | Document | Gate |
+| --- | --- | --- | --- |
+| 1. Discovery | What do we have today, and what limits us? | discovery.md | |
+| 2. Requirements | What must it achieve, in numbers? | requirements.md | G1 |
+| 3. Operational scenarios | What must people be able to do with it? | scenarios.md | G2 |
+| 4. Solution architecture | Which platform, hosting and environments? | decisions.md, architecture.md | G3 |
+| 5. Security design | What can go wrong, and what stops it? | security/measures.md | |
+| 6. Monitoring and reporting design | How do we know it works, and who sees what? | monitoring.md | |
+| 7. Detailed design | Which modules, and how does each scenario run? | sequence/, module-design.md | G4, design freeze |
+| 8. Foundation and failing checks | Is everything ready to build against? | | G5 |
+| 9. Implement by scenario | Does this scenario work? | runbooks.md | G6, each scenario |
+| 10. Readiness and production | Is it safe to go live? | releases.md, evidence/ | G7 |
 
-Here infrastructure is also the product, so `[INFRA]` covers only the foundation the modules need: repository layout, state backend, provider and credential wiring, CI runner, policy and test tools. Every module in the module diagram is use case work. `Fills:` and `Changes:` then list modules and their resources, such as `network.subnet`, or pipeline jobs.
+After G7 the project is in operation: reports, drift checks, restore tests and access reviews go in the operation log in `runbooks.md`; incidents come back as bugs or change requests.
 
-## Skeleton
+## How the handbook's words read here
 
-Modules with their `variables`, `outputs` and empty resource blocks (or charts with `values.yaml` and empty templates; pipeline jobs that only `exit 1` with "not implemented").
-
-## Tests
-
-| Level | Tool examples |
+| Handbook | DevOps |
 | --- | --- |
-| Static | `terraform validate`, tflint, hadolint, kubeconform, actionlint, shellcheck |
-| Policy | Checkov, OPA/Conftest, Kyverno (encryption on, no public buckets, resource limits set) |
-| Plan | assert on `terraform plan` JSON: expected resources created, nothing destroyed |
-| Integration | Terratest, kind/k3d clusters, smoke tests after deploy |
-| Recovery | a scripted restore and rollback per release (control 12) |
+| User stories and use cases | Operational scenarios, numbered UC-001 |
+| Data design | Solution architecture: environments, network, state and secrets |
+| Class diagram | Module design |
+| Method | Operation or resource, written `module.name`, such as `network.subnet` |
+| Skeleton | Modules with inputs and outputs and no resources; pipeline jobs that exit with "not implemented" |
+| Tests | Checks |
 
-Tag each test with its use case in its name or path (`tests/UC-003_rollback/`).
+## Choosing the platform
+
+Start from the simplest platform that meets the requirements, and move up only for a stated reason. The developer chooses; the decision and its reason are recorded.
+
+| Platform | Fits when | Main cost |
+| --- | --- | --- |
+| Local machine | Development, demos and trying things out | Never production |
+| Docker Compose on a server | A few services, steady traffic, short downtime is acceptable | One server is a single point of failure |
+| Managed containers or serverless | A small team that does not want to run servers | Tied to a provider |
+| Managed Kubernetes | Many services that scale separately, frequent releases without downtime, someone who knows it well | More to learn, secure and pay for |
+| Self-hosted Kubernetes | The same, but data or rules require your own servers | You also run and upgrade the cluster |
+
+## Checks
+
+| Level | Proves | Tool examples |
+| --- | --- | --- |
+| Static | The code is valid | `terraform validate` or `tofu validate`, tflint, `docker compose config`, hadolint, kubeconform, actionlint, shellcheck |
+| Policy | Security measures are in the code | Checkov, Trivy, OPA/Conftest, Kyverno |
+| Plan | Only what is expected is created, and nothing is destroyed | Assertions on the plan's JSON |
+| Integration | The scenario works | Terratest, kind or k3d clusters, smoke tests after deploy |
+| Recovery | Rollback and restore work in the required time | A scripted rollback and restore per release |
+
+A check is named `test_<operation>__<case>`, which links it to its operation, or kept under a path with its scenario, such as `tests/UC-003_rollback/`, which links it to the scenario only.
 
 ## Project knowledge
 
-`tools/dio_knowledge.py` reads the same tables for every project type. Modules take the place of classes and their resources or jobs the place of methods, such as `network.subnet`. Tests named by path, such as `tests/UC-003_rollback/`, are linked to their use case but not to a module.
+`tools/dio_knowledge.py` reads the DevOps documents and also reports a decision the developer has not made, a security measure without a check, an alert without an owner or runbook, and, once modules are designed, a requirement that nothing answers.
 
-## Release
+## Files to copy
 
-Environment promotion (dev → staging → production) is the release; G7 covers production promotion. Each promotion is an update with a history entry naming the version and environment.
+Copy `templates/docs/` as `docs/`, then `templates/devops/docs/` over it, and delete the software-only `user-stories.md`, `use-cases.md`, `data-design.md` and `class-diagram.md`. Keep `security/asvs-map.md` only when the project exposes a web interface or API.
+
+## Software and infrastructure in one project
+
+If the application only needs a repository, a pipeline and simple environments, the software profile is enough: its infrastructure commits cover them. If the infrastructure has needs of its own, such as a cluster, several environments or monitoring and reports, use both together, with the [combined prompt](../templates/project-instructions-combined.md).
+
+Both parts share the documents, the numbering and the seven gates. The developer approves each gate once, when both parts are ready.
+
+| Gate | Application | Infrastructure |
+| --- | --- | --- |
+| G1 | Requirements, queries | Discovery first, then requirements |
+| G2 | User stories | Operational scenarios |
+| G3 | Use cases | Solution architecture |
+| G4 | Data design, sequence diagrams, class diagram | Security, monitoring, detailed design |
+| G5 | Skeleton and failing tests | Foundation and failing checks |
+| G6 | Use cases, one at a time | Scenarios, one at a time, starting with an environment to deploy to |
+| G7 | Release | Readiness and production |
+
+Copy both sets of documents and delete none. `traceability.md` then needs both tables: add the one from `templates/docs/traceability.md` under the DevOps one.

@@ -25,16 +25,30 @@ def commit(repo, message):
     git(repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-F", "-", input=message)
 
 
-@pytest.fixture(scope="session")
-def committed_sample(tmp_path_factory):
-    root = tmp_path_factory.mktemp("sample") / "library"
-    shutil.copytree(SAMPLE, root)
+def commit_sample(source, root):
+    shutil.copytree(source, root)
     messages = (root / "commits.txt").read_text().split("===\n")
     (root / "commits.txt").unlink()
     git(root.parent, "init", "-q", str(root))
     for message in messages:
         commit(root, message)
     return root
+
+
+@pytest.fixture(scope="session")
+def committed_sample(tmp_path_factory):
+    return commit_sample(SAMPLE, tmp_path_factory.mktemp("sample") / "library")
+
+
+@pytest.fixture(scope="session")
+def committed_devops(tmp_path_factory):
+    return commit_sample(SAMPLE.with_name("sample-devops"), tmp_path_factory.mktemp("sample") / "platform")
+
+
+@pytest.fixture
+def devops(committed_devops, tmp_path):
+    """The sample DevOps project with its commits, as a copy each test may change."""
+    return Path(shutil.copytree(committed_devops, tmp_path / "platform"))
 
 
 @pytest.fixture
@@ -398,3 +412,190 @@ def test_main_map_cards_and_view(repo, capsys):
     assert dk.main(["--repo", str(repo), "view"]) == 0
     assert (repo / ".dio" / "knowledge.html").exists()
     assert git(repo, "status", "--porcelain").stdout == ""
+
+
+# --- sketchnotes -------------------------------------------------------------
+
+DRAWING = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>Borrowing</title><desc>One page</desc><text>Ask the marmot</text></svg>\n'
+SOURCES = ["docs/use-cases.md#UC-001", "docs/sequence/UC-001.md"]
+
+
+@pytest.fixture
+def sketch(repo):
+    path = repo / "docs/sketchnotes/UC-001.svg"
+    path.parent.mkdir()
+    path.write_text(DRAWING)
+    return path
+
+
+def stamp(repo, *args):
+    return dk.main(["--repo", str(repo), "sketchnote", "docs/sketchnotes/UC-001.svg", *args])
+
+
+def sketch_gaps(repo):
+    return [g for g in gaps(repo) if "sketchnote" in g]
+
+
+def test_sketchnote_without_sources_is_a_gap(repo, sketch):
+    assert sketch_gaps(repo) == ["sketchnote UC-001.svg does not say what it was drawn from"]
+
+
+def test_sketchnote_waits_for_approval_then_counts(repo, sketch):
+    assert stamp(repo, "--from", *SOURCES) == 0
+    assert sketch_gaps(repo) == ["sketchnote UC-001.svg is waiting for the developer's approval"]
+    assert stamp(repo, "--approved-by", "Dana") == 0
+    assert sketch_gaps(repo) == []
+    assert "Ask the marmot" in sketch.read_text()
+
+
+def test_sketchnote_is_out_of_date_when_its_source_changes(repo, sketch):
+    stamp(repo, "--from", *SOURCES)
+    stamp(repo, "--approved-by", "Dana")
+    edit(repo, "docs/use-cases.md", "lists every open loan", "lists every loan")  # UC-002, not a source
+    assert sketch_gaps(repo) == []
+    edit(repo, "docs/use-cases.md", "names the due date", "names the borrower")
+    assert sketch_gaps(repo) == ["sketchnote UC-001.svg is out of date: docs/use-cases.md#UC-001 has changed"]
+
+
+def test_sketchnote_changed_after_approval_needs_approval_again(repo, sketch):
+    stamp(repo, "--from", *SOURCES)
+    stamp(repo, "--approved-by", "Dana")
+    edit(repo, "docs/sketchnotes/UC-001.svg", "marmot", "otter")
+    assert sketch_gaps(repo) == ["sketchnote UC-001.svg was changed after it was approved"]
+
+
+def test_sketchnote_new_sources_remove_the_approval(repo, sketch):
+    stamp(repo, "--from", *SOURCES)
+    stamp(repo, "--approved-by", "Dana")
+    stamp(repo, "--from", *SOURCES)
+    assert sketch_gaps(repo) == ["sketchnote UC-001.svg is waiting for the developer's approval"]
+
+
+def test_sketchnote_approval_is_refused_when_out_of_date_or_without_sources(repo, sketch, capsys):
+    assert stamp(repo, "--approved-by", "Dana") == 1
+    stamp(repo, "--from", *SOURCES)
+    edit(repo, "docs/use-cases.md", "names the due date", "names the borrower")
+    assert stamp(repo, "--approved-by", "Dana") == 1
+    assert "has changed" in capsys.readouterr().err
+
+
+def test_sketchnote_unknown_source_is_refused(repo, sketch, capsys):
+    assert stamp(repo, "--from", "docs/use-cases.md#UC-099") == 1
+    assert "UC-099" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("unsafe", ["<script>x</script>", '<rect onload="x"/>', '<image href="https://example.com/a.png"/>', "<rect>"])
+def test_sketchnote_with_script_remote_content_or_broken_xml_is_a_gap(repo, sketch, unsafe):
+    sketch.write_text(DRAWING.replace("</svg>", unsafe + "</svg>"))
+    assert any("cannot be used" in g for g in sketch_gaps(repo))
+
+
+def test_sketchnote_is_searchable_linked_and_on_the_page(repo, sketch):
+    stamp(repo, "--from", *SOURCES)
+    stamp(repo, "--approved-by", "Dana")
+    db = dk.build(repo)
+    assert [h.file for h in dk.search(db, "marmot")] == ["docs/sketchnotes/UC-001.svg"]
+    assert ids(dk.impact(db, "UC-001"), "sketchnote") == ["docs/sketchnotes/UC-001.svg"]
+    assert "Sketchnotes" in labels(dk.mind_map(db, "UC-001"))
+    item = page_data(dk.page(db, "library"))["items"]["docs/sketchnotes/UC-001.svg"]
+    assert item["picture"].startswith("data:image/svg+xml;base64,")
+
+
+def test_sketchnote_drawn_from_security_documents_stays_off_the_page(repo, sketch):
+    (repo / "docs/security").mkdir()
+    (repo / "docs/security/risk-register.md").write_text("# Risks\n\nzebra\n")
+    stamp(repo, "--from", "docs/security/risk-register.md")
+    assert "UC-001.svg" not in dk.page(dk.build(repo), "library")
+
+
+def test_sketchnote_list_shows_each_state(repo, sketch, capsys):
+    stamp(repo, "--from", *SOURCES)
+    capsys.readouterr()
+    assert dk.main(["--repo", str(repo), "sketchnote"]) == 0
+    assert "docs/sketchnotes/UC-001.svg  is waiting for the developer's approval" in capsys.readouterr().out
+
+
+# --- DevOps projects ---
+
+
+def test_devops_sample_has_no_gaps(devops):
+    assert gaps(devops) == []
+
+
+@pytest.mark.parametrize("file, old, new, gap", [
+    ("docs/decisions.md", "**Chosen by:** Dana", "**Chosen by:** <developer>", "ADR-001 has not been chosen by the developer"),
+    ("docs/decisions.md", "- **Chosen by:** Dana\n", "", "ADR-001 has not been chosen by the developer"),
+    ("docs/security/measures.md", "test_create__no_public_address", "", "measure 'Private subnet only' has no check"),
+    ("docs/monitoring.md", "| Operations |", "| |", "alert 'Target at risk' has no owner"),
+    ("docs/monitoring.md", "| Cluster is down |", "| |", "alert 'Target at risk' has no runbook"),
+    ("docs/monitoring.md", "| Cluster is down |", "| Other |", "alert Target at risk names the runbook Other, which is not in runbooks.md"),
+    ("docs/monitoring.md", "99.5% per month", "", "target 'Availability' has no goal"),
+    ("docs/security/measures.md", "REQ-003", "REQ-002", "REQ-003 is answered by no scenario, decision, measure or target"),
+    ("docs/module-design.md", "One place for names and tags", "", "naming has no justification from the developer"),
+    ("docs/module-design.md", "| pipeline.run(env) | Start | UC-001 step 1 |\n", "", "UC-001 step 1 calls pipeline.run, which is not in the resource trace"),
+    ("docs/module-design.md", "network.subnet |", "subnet |", "'subnet' is not a resource such as network.subnet"),
+])
+def test_devops_gaps(devops, file, old, new, gap):
+    edit(devops, file, old, new)
+    assert gap in gaps(devops)
+
+
+def test_runbook_is_not_missing_before_any_is_written(devops):
+    (devops / "docs/runbooks.md").unlink()
+    assert gaps(devops) == []
+
+
+def test_requirement_is_not_unanswered_before_modules_are_designed(devops):
+    for file in ("module-design.md", "traceability.md", "security/measures.md"):
+        (devops / "docs" / file).unlink()
+    assert not any("REQ-003" in gap for gap in gaps(devops))
+
+
+def test_impact_follows_decisions_and_modules(devops):
+    db = dk.build(devops)
+    assert ids(dk.impact(db, "REQ-002"), "decision") == ["ADR-001"]
+    assert ids(dk.impact(db, "ADR-001"), "requirement") == ["REQ-002", "REQ-004"]
+    assert ids(dk.impact(db, "REQ-001"), "method") == ["cluster.create", "network.create", "network.subnet", "pipeline.run"]
+    assert ids(dk.impact(db, "network"), "class") == ["cluster", "pipeline"]
+
+
+def test_devops_map_and_cards(devops):
+    db = dk.build(devops)
+    tree = dk.outline(dk.mind_map(db))
+    assert "Not connected" not in tree
+    assert "REQ-001 Provisioning\n      UC-001 Provision an environment" in tree
+    cards = {c.question: c.answer for c in dk.flashcards(db)}
+    assert cards["What was chosen in ADR-001 (Platform)?"] == "managed Kubernetes"
+    assert "Why was this chosen in ADR-001 (Platform): managed Kubernetes?" in cards
+
+
+def test_unedited_devops_templates_have_no_gaps(tmp_path):
+    root = tmp_path / "new"
+    shutil.copytree(TOOLS.parent / "templates" / "docs", root / "docs")
+    shutil.copytree(TOOLS.parent / "templates" / "devops" / "docs", root / "docs", dirs_exist_ok=True)
+    for name in ("user-stories.md", "use-cases.md", "data-design.md", "class-diagram.md"):
+        (root / "docs" / name).unlink()
+    assert gaps(root) == []
+
+
+def test_software_and_devops_documents_work_together(devops):
+    """One project with both: a story and use case beside the scenarios, a class beside the modules."""
+    docs = devops / "docs"
+    edit(devops, "docs/requirements.md", "| REQ-004 |", "| REQ-005 | Search | The system shall find books. | Functional | Must | Client | Found by title | Approved |\n| REQ-004 |")
+    (docs / "user-stories.md").write_text("# User stories\n\n## US-001: Search\n\n- **Covers:** REQ-005\n")
+    (docs / "use-cases.md").write_text("# Use cases\n\n## UC-002: Search books\n\n- **Covers:** US-001, REQ-005\n")
+    (docs / "sequence" / "UC-002.md").write_text(
+        "# UC-002\n\n```mermaid\nsequenceDiagram\n  actor User\n  participant Router\n  User->>Router: search(title: str)\n```\n")
+    (docs / "class-diagram.md").write_text(
+        "# Class diagram\n\n| Class | Kind | Source | Justification (developer) |\n| --- | --- | --- | --- |\n| Router | Class | UC-002 participant Router | not needed |\n\n"
+        "| Method | Raises | From |\n| --- | --- | --- |\n| Router.search(title: str) | none | UC-002 step 1 |\n")
+    text = (docs / "traceability.md").read_text()
+    (docs / "traceability.md").write_text(text + "\n| REQ | US | UC | Methods | Tests | Commits |\n| --- | --- | --- | --- | --- | --- |\n| REQ-005 | US-001 | UC-002 | Router.search | test_search__normal | |\n")
+    db = dk.build(devops)
+    found = [m for m, _where in dk.find_gaps(db)]
+    # only what is really open: the application has no implementation yet, and the tests now linked to methods show the untested ones
+    assert "Router.search is not filled in by any commit" in found
+    assert not [g for g in found if "covered" in g or "answered" in g or "trace" in g or "REQ-" in g]
+    assert "Not connected" not in dk.outline(dk.mind_map(db))
+    edit(devops, "docs/scenarios.md", "## UC-001:", "## UC-002:")
+    assert any("UC-002 is already defined" in g for g in gaps(devops))

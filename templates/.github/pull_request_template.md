@@ -21,5 +21,6 @@ Passes: <test names, all, or none>
 - [ ] `python tools/dio_knowledge.py gaps` shows no new gap, or each one is named here
 - [ ] Tests were written first and seen failing; no test was changed to make it pass
 - [ ] All tests pass
+- [ ] DevOps only: the plan is in this description without secrets, the developer agreed to it before it was applied, and it destroys nothing unnamed
 - [ ] No open critical/high finding from SAST, dependency, image or secret scans (or recorded in risk-register.md)
 - [ ] Any change to approved design, a signature after G4 or a test after G5 has an approved CR

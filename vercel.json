@@ -1,6 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "functions": {
+    "api/mcp.mjs": {
+      "maxDuration": 10,
+      "includeFiles": "{profiles/README.md,spec/dio.json,spec/questions.json,templates/project-instructions*.md}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/mcp",
+      "destination": "/api/mcp"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -146,14 +146,29 @@ SLSA rates how much you can trust that a release was built from the reviewed sou
 DIO is built around an AI assistant, so it borrows the parts of ISO/IEC 42001 that govern AI use in development:
 
 - **Inventory of AI systems:** every AI model and tool used is in `suppliers.md`, with what data it sees and its terms.
-- **Human oversight:** the developer approves every gate; the AI never merges, deploys or approves.
+- **Human oversight:** the developer approves every gate and every AI-drawn sketchnote; the AI never merges, deploys or approves.
 - **Impact and risk review:** risks from AI use (leaked secrets in prompts, licence issues in generated code, wrong code) are in the risk register.
 - **Records:** every AI-written change is traceable through its commit, history entry and review.
 
 ## DORA metrics and ITIL change enablement (DevOps profile)
 
 - **DORA metrics,** recorded per release in `releases.md`: deployment frequency, lead time for changes, change failure rate, and failed deployment recovery time.
-- **ITIL change enablement:** DIO's change request method is the "normal change" path; routine, pre-approved operations (for example a documented secret rotation) can be listed as "standard changes" in the DevOps profile so they still get a numbered update but no new CR.
+- **ITIL change enablement:** DIO's change request method is the "normal change" path; routine, pre-approved operations (for example a documented secret rotation) can be listed as routine changes in a DevOps project's `docs/runbooks.md` so they still get a numbered update but no new CR.
+
+## Where DevOps projects keep the evidence
+
+A DevOps project has [its own ten steps](profiles/devops.md) and different documents. The controls and gates above stay the same; the evidence is in these places.
+
+| Controls above | DevOps step | Evidence |
+| --- | --- | --- |
+| ISO 27001 5.9, 5.12; supplier control | 1 Discovery | discovery.md, suppliers.md |
+| ISO 27001 5.23, 8.24, 8.27, 8.31; SOC 2 CC6.6, CC6.7 | 4 Solution architecture, G3 | decisions.md, architecture.md |
+| ISO 27001 8.2, 8.5, 8.8; SOC 2 CC6.1 to CC6.8; Top 10 A02, A03 | 5 Security design, G4 | security/measures.md, threat models |
+| ISO 27001 8.15, 8.16; SOC 2 CC7.2; Top 10 A09 | 6 Monitoring and reporting design, G4 | monitoring.md |
+| ISO 27001 8.9, 8.32; SOC 2 CC8.1 | 8 and 9, G5 and G6 | Pipeline runs, agreed plans, HISTORY.md |
+| ISO 27001 5.24 to 5.28, 8.13; SOC 2 A1.2, CC7.3 to CC7.5 | 10 Readiness, G7, and operation | runbooks.md, operation log, incidents.md |
+
+OWASP ASVS applies only to a web interface or API the project exposes; other security requirements come from discovery and the chosen platform's hardening guide. DevOps projects also record the fifth DORA metric, deployment rework rate.
 
 ## Adding or dropping a standard
 

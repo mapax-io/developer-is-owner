@@ -1,12 +1,12 @@
 # Developer is Owner: SDLC handbook
 
-**Version:** v1.0.0 · U-010 · 2026-12-22
+**Version:** v1.2.0 · U-014 · 2026-12-25
 
 The first number is the release, the U-number is the exact update. [RELEASES.md](RELEASES.md) says what each release contains and when the number goes up. A project names the DIO version it follows in its assistant instructions. It moves to a newer one by the update method (§13), and through a change request (§14) when the major number goes up.
 
 Developer is Owner (DIO) is a design-first, test-first lifecycle in which the developer approves every artifact before the next one is built, and an AI assistant only drafts and fills in what the developer has approved.
 
-The terms below use software words (class, method, table). For other project types, read them through the matching profile in [profiles/](profiles/).
+The terms below use software words (class, method, table). For data/ML projects, read them through the matching profile in [profiles/](profiles/). DevOps and infrastructure projects have their own ten steps (§2, DevOps projects).
 
 ## 1. Principles
 
@@ -34,6 +34,27 @@ flowchart LR
 ```
 
 No phase starts until the gate before it is approved by the developer. Three methods run alongside the pipeline at all times: the **update method** (§13), the **change request method** (§14) and the **bug method** (§15). The project's documents and commits can be searched and checked at any time (§18). Change requests and bugs re-enter the pipeline at the highest artifact they touch.
+
+### DevOps projects
+
+An infrastructure, platform or operations project follows ten steps of its own. The principles, roles, seven gates, numbering, update, change request and bug methods in this handbook apply to it unchanged; the steps replace §6 to §12c.
+
+| Step | Produces | Gate |
+| --- | --- | --- |
+| 1. Discovery | What exists today and what limits us | |
+| 2. Requirements | Numbered needs, including security, recovery, cost and reporting | G1 |
+| 3. Operational scenarios | What people must be able to do, numbered UC-001; they replace stories and use cases | G2 |
+| 4. Solution architecture | Platform, hosting, environments and tools, each a decision (ADR-001) the developer chose from real options | G3 |
+| 5. Security design | Threat models, and measures with the check that proves each | |
+| 6. Monitoring and reporting design | Targets, alerts with owner and runbook, dashboards, reports | |
+| 7. Detailed design | Sequence diagrams and module design; steps 5 to 7 are approved together | G4, design freeze |
+| 8. Foundation and failing checks | Pipeline, empty modules, failing checks | G5 |
+| 9. Implement by scenario | One scenario at a time; the developer agrees to each plan before it is applied | G6 |
+| 10. Readiness and production | Proven rollback, restore and alerts, then production; after that, operation | G7 |
+
+[profiles/devops.md](profiles/devops.md) explains the steps, [spec/devops-steps.md](spec/devops-steps.md) gives each one in full, and [templates/project-instructions-devops.md](templates/project-instructions-devops.md) is the assistant's prompt.
+
+A project that builds both an application and its infrastructure uses the software phases and these steps together: one set of documents, one numbering, and each gate approved once for both. Its prompt is [templates/project-instructions-combined.md](templates/project-instructions-combined.md).
 
 ## 3. Roles
 
@@ -67,6 +88,7 @@ IDs are never reused or renumbered once they land on the main branch.
 | Query | Q-001 | docs/queries.md |
 | User story | US-001 | docs/user-stories.md |
 | Use case | UC-001 | docs/use-cases.md |
+| Decision (DevOps) | ADR-001 | docs/decisions.md |
 | Data entity | snake_case name | docs/data-design.md |
 | Sequence diagram | UC-001.md | docs/sequence/ |
 | Change request | CR-001 | docs/change-requests.md |
@@ -361,11 +383,14 @@ docs/
   change-requests.md    CR-xxx
   bugs.md               BUG-xxx
   releases.md           release notes
+  sketchnotes/UC-xxx.svg  optional one-page drawings, approved by the developer (§18)
   HISTORY.md            U-xxx, newest first
   security/             asvs-map, threat-models/, risk-register, suppliers, incidents, compliance-matrix
   evidence/<version>/   evidence pack per release
 .dio/                   generated project knowledge, ignored by git (§18)
 ```
+
+A DevOps project has `discovery.md`, `scenarios.md`, `decisions.md` (ADR-xxx), `architecture.md`, `monitoring.md`, `module-design.md`, `runbooks.md` and `security/measures.md` in place of `user-stories.md`, `use-cases.md`, `data-design.md` and `class-diagram.md`. Their templates are in [templates/devops/docs/](templates/devops/docs/). A project with both keeps all of them.
 
 **Traceability matrix** (`docs/traceability.md`), updated in every commit that changes a link. A blank cell is a gap to close before the next gate.
 
@@ -386,6 +411,7 @@ Everything in a DIO project is already connected by its IDs, tables and commit m
 | `gaps` | What is missing or does not match? | Before asking for a gate, in the finish checks and in CI |
 | `map [item]` | How does this hang together, from requirement to use case, step, method, test and commit? | When joining a project, or before reviewing a gate |
 | `cards` | What do the approved documents say? Questions and answers, `--csv` for apps such as Anki | To learn a project or refresh it before a review |
+| `sketchnote` | Which one-page drawings are there, and are they approved and up to date? | After drawing one, and when a document it shows has changed |
 | `view` | All of the above as one offline page, `.dio/knowledge.html` | When you would rather click than type commands |
 | `build` | How many items of each kind are there? | When another tool wants to read the database |
 
@@ -393,8 +419,18 @@ Everything in a DIO project is already connected by its IDs, tables and commit m
 - **Gaps are a warning.** Each gap is closed, or named to the developer when asking for the gate. A project that wants gaps to block a merge adds `--strict` in CI.
 - **Later phases are not gaps.** An artifact is reported as missing only once its phase has begun.
 - **The tool does not guess.** A table row it cannot read, or a test name that fits two methods, is reported as a gap with its file and line.
+- **DevOps projects.** Modules and their resources take the place of classes and methods. A decision the developer has not made, a security measure without a check, an alert without an owner or runbook, and a requirement that nothing answers are gaps too.
 - **An impact list is a start, not the analysis.** It shows recorded links only; the AI and the developer add what the links cannot show.
 - **Mind maps and flashcards repeat approved facts.** They are generated, never written by the AI, so they need no approval of their own. A card whose fact has changed is asked again.
+- **Sketchnotes are drawn, so they are approved.** See below.
 - **Confidentiality.** The database copies the documents, including risks and threat models; the offline page leaves out `docs/security/` unless `--include-security` is given. Handle both like the repository and never publish them.
 
 Links come from the "Covers" and "Data touched" lines, the CRUD matrix, sequence diagram messages, the extracted classes, extracted relations and method trace tables, the traceability matrix, and the commit IDs with their `Fills:`, `Changes:` and `Passes:` lines.
+
+**Sketchnotes** (`docs/sketchnotes/UC-xxx.svg`) are one-page drawings of a use case, for people who would rather look than read. They are optional.
+
+1. The AI draws one when the developer asks, showing only what the approved documents say, and records what it was drawn from with `sketchnote <file> --from <documents>`.
+2. The developer checks it against the documents and approves it in writing. Only then does the AI record it with `sketchnote <file> --approved-by <developer>`. The approval goes in that update's history entry.
+3. The drawing keeps a fingerprint of its sources and of itself. When a source changes, or the drawing is edited, it is a gap until it is redrawn or checked, recorded again and approved again.
+
+A sketchnote is never evidence and never a source for design: when it and a document differ, the document is right.

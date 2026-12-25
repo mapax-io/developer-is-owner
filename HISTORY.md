@@ -2,6 +2,71 @@
 
 This repo follows its own rules: every commit is `#<N> [IDs] summary` and adds one entry here, newest first.
 
+## U-014 · 2026-12-25 · Commit #14
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)
+
+**Why:** The developer asked for an MCP server that can be added to Claude, so that Claude asks basic questions about a project and creates a prompt specific to it, instead of the person filling in the website's form.
+
+**Changed**
+- Connector: new MCP server at /mcp (connector/server.mjs, served by the Vercel function api/mcp.mjs), with two tools, get_project_questions and create_project_prompt, and a menu entry, new_project. It needs no sign-in, saves nothing and logs no answers. It supports the 2025 and 2026-07-28 protocol versions through the official MCP SDK.
+- Spec: new questions.json, the one list of questions. The website form has the same ones, and a test compares them.
+- Prompt: assets/prompt.js can add what the project is for, who uses it and what it must do, marked as an outline that is not approved. Without them the prompts are the same as before, apart from the update number. The developer's own text is now inserted literally: "$&" in a name or stack was expanded, and "phase 2" in the combined prompt's answers was renamed "phase S2".
+- Site: new page Use with Claude, made from CONNECTOR.md, linked from the menu, the home page and the prompt builder, and searchable. The prompt builder has the three new fields, all optional.
+- Packages: the repo now has a package.json and lock file, for the connector only: @modelcontextprotocol/server 2.6.0 and zod 4.6.7, pinned. The website still needs no build. CI installs them, audits them and runs the connector's tests.
+- Release: part of v1.2.0. README.md, llms.txt and RELEASES.md match. Handbook rules, standards and profiles checked, no change needed.
+- Tests: added 2 website tests and 10 connector tests, which call the function over HTTP with the official MCP client. 159 Python tests and 36 website and connector tests pass. The new page, the home page and the form were checked in headless Chromium at desktop and phone width.
+
+## U-013 · 2026-12-25 · Commit #13
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)
+
+**Why:** The developer asked for real support for DevOps projects, with discovery, solution architecture, environments, security, monitoring and reporting, then for a separate DevOps prompt, and for both prompts combined when a project has both. Until now a DevOps project got the software phases in other words, and its prompt asked for class diagrams, factories and DTOs.
+
+**Changed**
+- Spec: new devops.json with the ten DevOps steps, their gates, IDs, rules and methods; it takes the rest from dio.json. build_steps.py makes devops-steps.md from it.
+- Prompt: new project-instructions-devops.md, used on its own. project-instructions.md is now for software and data/ML. New project-instructions-combined.md joins the two for a project with both: shared documents, numbering and gates.
+- Site: the prompt builder has a separate DevOps page that asks for platform, hosting, environments, tools, security needs and reports, each optional. A third page builds the combined prompt. The software page no longer offers DevOps by itself. The DevOps playbook, templates and prompt are linked, searchable, and in the mind map and flashcards.
+- Templates: new templates/devops/docs/ with discovery, scenarios, decisions, architecture, security measures, monitoring, module design, sequence diagram, runbooks and traceability. The pull request template has a line for the agreed plan.
+- Security: the CI template used trivy-action 0.28.0, whose tag was hijacked in March 2026 (GHSA-69fq-xp46-6x23) and later deleted. It now uses v0.36.0, pinned by commit.
+- Tools: dio_knowledge.py reads the DevOps documents and the new decision ID, ADR-001. It reports a decision not made, a measure without a check, an alert without an owner or runbook, a target without a goal, and a requirement nothing answers.
+- Handbook: SDLC.md §2 has the DevOps steps, and §5, §17 and §18 the DevOps documents. Profiles: devops.md rewritten.
+- Standards: STANDARDS.md shows where a DevOps project keeps its evidence. No standard was added or dropped.
+- Release: v1.2.0, because the tag v1.1.0 already exists. RELEASES.md says that tag holds the files of v1.0.0.
+- Tests: added a sample DevOps project, 24 Python tests and 7 website tests. Changed, because the prompts were split: the two-profile prompt test uses Software with Data-ML, and the version, link and command tests also cover the new files. 159 Python tests and 24 website tests pass. The three prompt pages, the playbook and the templates page were checked in headless Chromium at desktop and phone width.
+
+## U-012 · 2026-12-22 · Commit #12
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (step 4 of the design approved on 2026-12-22; the sketchnote of the pipeline approved by Noaman Faisal Bin on 2026-12-22; on develop for review before main)
+
+**Why:** The developer asked for sketchnotes, connected to everything else. This is the last of the 4 steps.
+
+**Changed**
+- Tools: dio_knowledge.py has the command sketchnote. It lists the one-page drawings in docs/sketchnotes/, records what each was drawn from, and records the developer's approval. A drawing that waits for approval, was edited after it, whose source changed, or that contains a script or remote content is a gap. The words in a drawing are searchable, and impact, the mind map and the offline page show it with its use case.
+- Handbook: SDLC.md §18 has the sketchnote rules, and §17 the folder. A sketchnote is optional, approved by the developer, and never evidence.
+- Spec: the knowledge method in dio.json; steps.md regenerated.
+- Prompt: the assistant draws a sketchnote only when asked, and never records an approval the developer has not given in writing.
+- Templates: new docs/sketchnotes/ with the rules and a blank drawing.
+- Site: Explore has a Sketchnote tab, which shows only approved and current drawings. The first one is sketchnotes/dio-pipeline.svg, drawn from SDLC.md §2 to §4 and §13 to §15.
+- Standards: STANDARDS.md, ISO/IEC 42001 human oversight now names sketchnotes. Profiles checked, no change needed.
+- Release: part of v1.1.0. README.md and RELEASES.md match.
+- Tests: the prompt builder test for the "Project knowledge" section changed, because its heading grew. Added 15 Python tests; 135 Python tests and 17 website tests pass. The pages were checked in headless Chromium.
+
+## U-011 · 2026-12-22 · Commit #11
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (step 3 of the design approved on 2026-12-22; on develop for review before main)
+
+**Why:** The developer asked for everything to be connected and searchable. This is step 3 of 4: the DIO website gets search, a mind map and flashcards for the handbook itself. Sketchnotes follow.
+
+**Changed**
+- Site: new Explore page, in the menu and on the home page, with three tabs. Search covers the handbook, steps, standards, profiles, templates and releases, and opens the section it finds. The mind map goes from phases to gates, documents and standards, and also shows the methods and roles. Flashcards are remembered in the reader's browser.
+- Spec: new spec/knowledge.json holds the search text, map and cards. It is generated from dio.json and the Markdown pages by the new tools/build_knowledge.py, because the site has no build step. The history is not in it.
+- CI: checks that knowledge.json is up to date, and runs all website tests.
+- Release: v1.1.0, because v1.0.0 is already on main and this is a new, optional feature. RELEASES.md has its own entry for it.
+- README.md: the Explore page and the generated file.
+- Handbook, standards, profiles and prompt: only the version and update number change. Projects do not need the new script.
+- Tests: no existing test changed. Added 6 Python tests and 7 website tests; 120 Python tests and 17 website tests pass. The page was checked in headless Chromium at desktop and phone width.
+
 ## U-010 · 2026-12-22 · Commit #10
 
 **Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)

@@ -2,7 +2,7 @@
 
 > Developer is Owner (DIO) is a design-first, test-first, fully traceable SDLC for work done with an AI assistant. Ten phases (P1 to P10) with seven developer-approved gates (G1 to G7). Every step names the ISO 27001, SOC 2, OWASP, NIST SSDF, SLSA and other controls that apply to it.
 
-Instructions for AI models: before working on a project that follows DIO, read spec/steps.md (or spec/dio.json if you parse JSON). Find the current phase, do only that phase's steps, apply its standards, check its exit criteria, then stop at the gate and ask the developer for approval. Never approve a gate, merge to main, change a test to make it pass, or call the work certified.
+Instructions for AI models: before working on a project that follows DIO, read spec/steps.md (or spec/dio.json if you parse JSON). For a DevOps or infrastructure project read spec/devops-steps.md instead; for one with both software and infrastructure, read both. Find the current phase, do only that phase's steps, apply its standards, check its exit criteria, then stop at the gate and ask the developer for approval. Never approve a gate, merge to main, change a test to make it pass, or call the work certified.
 
 The version is in the `version` and `update` fields of spec/dio.json. The links below give the newest version on main; for a fixed one, replace `main` in the link with its release tag (listed in RELEASES.md).
 
@@ -10,12 +10,17 @@ The version is in the `version` and `update` fields of spec/dio.json. The links 
 
 - [spec/dio.json](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/spec/dio.json): phases, steps, inputs, outputs, templates, standards per step, exit criteria, gates, update / change request / bug methods
 - [spec/steps.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/spec/steps.md): the same content as a plain step-by-step playbook
+- [spec/devops-steps.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/spec/devops-steps.md): the playbook for DevOps and infrastructure projects, with ten steps of their own from discovery to production
+- [spec/devops.json](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/spec/devops.json): the same as JSON; keys it does not define come from dio.json
 
 ## Handbook and standards
 
 - [SDLC.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/SDLC.md): the full handbook with reasoning and examples
 - [STANDARDS.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/STANDARDS.md): how each standard maps onto DIO
 - [templates/project-instructions.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/templates/project-instructions.md): the project prompt to give an AI assistant
+- [templates/project-instructions-devops.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/templates/project-instructions-devops.md): the prompt for a DevOps project
+- [templates/project-instructions-combined.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/templates/project-instructions-combined.md): how the two prompts join for a project with software and infrastructure
+- [CONNECTOR.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/CONNECTOR.md): the MCP server at https://dio.mapax.io/mcp, which gives an assistant the questions to ask about a project and builds its prompt
 - [RELEASES.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/RELEASES.md): what each version contains and when the version number goes up
 
 ## Optional
