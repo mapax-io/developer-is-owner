@@ -2,6 +2,24 @@
 
 This repo follows its own rules: every commit is `#<N> [IDs] summary` and adds one entry here, newest first.
 
+## U-013 · 2026-12-25 · Commit #13
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)
+
+**Why:** The developer asked for real support for DevOps projects, with discovery, solution architecture, environments, security, monitoring and reporting, then for a separate DevOps prompt, and for both prompts combined when a project has both. Until now a DevOps project got the software phases in other words, and its prompt asked for class diagrams, factories and DTOs.
+
+**Changed**
+- Spec: new devops.json with the ten DevOps steps, their gates, IDs, rules and methods; it takes the rest from dio.json. build_steps.py makes devops-steps.md from it.
+- Prompt: new project-instructions-devops.md, used on its own. project-instructions.md is now for software and data/ML. New project-instructions-combined.md joins the two for a project with both: shared documents, numbering and gates.
+- Site: the prompt builder has a separate DevOps page that asks for platform, hosting, environments, tools, security needs and reports, each optional. A third page builds the combined prompt. The software page no longer offers DevOps by itself. The DevOps playbook, templates and prompt are linked, searchable, and in the mind map and flashcards.
+- Templates: new templates/devops/docs/ with discovery, scenarios, decisions, architecture, security measures, monitoring, module design, sequence diagram, runbooks and traceability. The pull request template has a line for the agreed plan.
+- Security: the CI template used trivy-action 0.28.0, whose tag was hijacked in March 2026 (GHSA-69fq-xp46-6x23) and later deleted. It now uses v0.36.0, pinned by commit.
+- Tools: dio_knowledge.py reads the DevOps documents and the new decision ID, ADR-001. It reports a decision not made, a measure without a check, an alert without an owner or runbook, a target without a goal, and a requirement nothing answers.
+- Handbook: SDLC.md §2 has the DevOps steps, and §5, §17 and §18 the DevOps documents. Profiles: devops.md rewritten.
+- Standards: STANDARDS.md shows where a DevOps project keeps its evidence. No standard was added or dropped.
+- Release: v1.2.0, because the tag v1.1.0 already exists. RELEASES.md says that tag holds the files of v1.0.0.
+- Tests: added a sample DevOps project, 24 Python tests and 7 website tests. Changed, because the prompts were split: the two-profile prompt test uses Software with Data-ML, and the version, link and command tests also cover the new files. 159 Python tests and 24 website tests pass. The three prompt pages, the playbook and the templates page were checked in headless Chromium at desktop and phone width.
+
 ## U-012 · 2026-12-22 · Commit #12
 
 **Use cases:** DESIGN · **Also:** none · **Gate:** none (step 4 of the design approved on 2026-12-22; the sketchnote of the pipeline approved by Noaman Faisal Bin on 2026-12-22; on develop for review before main)

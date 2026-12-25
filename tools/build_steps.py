@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Generate spec/steps.md from spec/dio.json, and validate the spec.
+"""Generate the playbooks spec/steps.md and spec/devops-steps.md, and validate their specs.
 
-    python tools/build_steps.py           # write spec/steps.md
-    python tools/build_steps.py --check   # fail if steps.md is out of date or the spec is invalid
+    python tools/build_steps.py           # write both playbooks
+    python tools/build_steps.py --check   # fail if a playbook is out of date or a spec is invalid
 
 spec/dio.json is the single source of truth for the machine-readable DIO
-pipeline. spec/steps.md is its plain-text rendering for models and people.
-Never edit steps.md by hand.
+pipeline. spec/devops.json holds what is different for DevOps projects and takes
+the rest from dio.json, the file it "extends". The playbooks are their plain-text
+rendering for models and people. Never edit a playbook by hand.
 """
 from __future__ import annotations
 
@@ -17,11 +18,19 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SPEC = ROOT / "spec" / "dio.json"
-STEPS = ROOT / "spec" / "steps.md"
+PLAYBOOKS = {"dio.json": "steps.md", "devops.json": "devops-steps.md"}  # spec: playbook, both in spec/
 
 VERSION_RE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 PHASE_KEYS = ("id", "order", "name", "goal", "inputs", "steps", "outputs", "standards", "exit_criteria", "gate")
+
+
+def load(name: str = "dio.json", root: Path = ROOT) -> dict:
+    """Read a spec. One that extends another takes from it every key and method it does not define."""
+    spec = json.loads((root / "spec" / name).read_text(encoding="utf-8"))
+    if "extends" not in spec:
+        return spec
+    base = load(spec.pop("extends"), root)
+    return {**base, **spec, "methods": {**base["methods"], **spec.get("methods", {})}}
 
 
 def validate(spec: dict, root: Path = ROOT) -> list[str]:
@@ -90,13 +99,13 @@ def _bullets(items: list[str]) -> list[str]:
     return [f"- {x}" for x in items]
 
 
-def render(spec: dict) -> str:
+def render(spec: dict, source: str = "dio.json") -> str:
     names = {s["id"]: s["name"] for s in spec["standards"]}
     gates = {g["id"]: g for g in spec["gates"]}
     out: list[str] = [
         f"# {spec['name']} ({spec['short_name']}): step-by-step playbook",
         "",
-        "<!-- Generated from spec/dio.json by tools/build_steps.py. Do not edit by hand. -->",
+        f"<!-- Generated from spec/{source} by tools/build_steps.py. Do not edit by hand. -->",
         "",
         f"**Version:** {spec['version']} · {spec['update']}",
         "",
@@ -104,7 +113,8 @@ def render(spec: dict) -> str:
         "",
         "This file is written for AI models and people alike. Each phase lists what to read, what to do,",
         "what to produce, which standard controls apply at that step, and what must be true before the gate.",
-        "The same content is in [dio.json](dio.json) for tools.",
+        f"The same content is in [{source}]({source}) for tools."
+        + (" What that file does not define comes from [dio.json](dio.json)." if source != "dio.json" else ""),
         "",
         "## How to use this playbook",
         "",
@@ -152,6 +162,11 @@ def render(spec: dict) -> str:
         out += ["", "| Standard | Control | What to do |", "|---|---|---|"]
         out += [f"| {names[s['standard']]} | {s['control']} | {s['apply']} |" for s in m["standards"]]
 
+    if both := spec.get("combined"):
+        out += ["", "## Software and infrastructure together", "", f"**When:** {both['when']}", "", "| Gate | Application | Infrastructure |", "|---|---|---|"]
+        out += [f"| {g['gate']} | {g['application']} | {g['infrastructure']} |" for g in both["gates"]]
+        out += [""] + _bullets(both["rules"])
+
     out += ["", "## Standards catalog", "", "| ID | Standard |", "|---|---|"]
     out += [f"| `{s['id']}` | [{s['name']}]({s['url']}) |" for s in spec["standards"]]
     out += ["", "Say the work is aligned with these standards and has an evidence pack. Never say certified.", ""]
@@ -160,23 +175,24 @@ def render(spec: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true", help="fail if steps.md is stale or the spec is invalid")
+    ap.add_argument("--check", action="store_true", help="fail if a playbook is stale or a spec is invalid")
     args = ap.parse_args(argv)
 
-    spec = json.loads(SPEC.read_text(encoding="utf-8"))
-    errors = validate(spec)
-    if errors:
-        print("spec/dio.json is invalid:", *errors, sep="\n  ")
-        return 1
-    text = render(spec)
-    if args.check:
-        if not STEPS.exists() or STEPS.read_text(encoding="utf-8") != text:
-            print("spec/steps.md is out of date. Run: python tools/build_steps.py")
+    for source, name in PLAYBOOKS.items():
+        spec = load(source)
+        errors = validate(spec)
+        if errors:
+            print(f"spec/{source} is invalid:", *errors, sep="\n  ")
             return 1
-        print("spec OK, steps.md up to date")
-        return 0
-    STEPS.write_text(text, encoding="utf-8")
-    print(f"wrote {STEPS.relative_to(ROOT)}")
+        path, text = ROOT / "spec" / name, render(spec, source)
+        if not args.check:
+            path.write_text(text, encoding="utf-8")
+            print(f"wrote spec/{name}")
+        elif not path.exists() or path.read_text(encoding="utf-8") != text:
+            print(f"spec/{name} is out of date. Run: python tools/build_steps.py")
+            return 1
+        else:
+            print(f"spec/{source} OK, {name} up to date")
     return 0
 
 

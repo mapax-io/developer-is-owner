@@ -1,8 +1,10 @@
-// Builds a project's Developer is Owner prompt from the repo's own files:
-// templates/project-instructions.md (the prompt) and profiles/README.md (the profile table).
+// Builds a project's Developer is Owner prompt from the repo's own files.
+// Software and data/ML: templates/project-instructions.md and profiles/README.md (the profile table).
+// DevOps, which has its own steps: templates/project-instructions-devops.md alone.
+// Both in one project: templates/project-instructions-combined.md, which names the sections to take from the other two.
 // Pure functions, so the site and the tests use the same code.
 
-export const PROFILES = ["Software", "DevOps", "Data-ML"];
+export const PROFILES = ["Software", "Data-ML"]; // DevOps has its own prompt, buildDevopsPrompt
 const PROFILE_COLUMNS = { Software: 1, DevOps: 2, "Data-ML": 3 };
 
 /** Return the text inside the ```markdown fence of the instructions template. */
@@ -63,6 +65,74 @@ export function buildPrompt(templateMd, profilesMd, opts) {
     text = text.replace("Level <2>", `Level ${level}`);
   }
   return text.trim() + "\n";
+}
+
+/** The project lines the DevOps form fills in: [form field, start of the line in the template]. */
+const DEVOPS_LINES = [
+  ["platform", "- Platform: "],
+  ["hosting", "- Hosting: "],
+  ["environments", "- Environments: "],
+  ["tools", "- Tools already in use or wanted: "],
+  ["securityNeeds", "- Security and compliance needs: "],
+  ["reporting", "- Monitoring and reports: "],
+];
+
+/**
+ * Build the DevOps prompt. A field left empty keeps the template's "not decided" text without its brackets.
+ * opts: {name, platform, hosting, environments: string|string[], tools, securityNeeds, reporting, rules: string[]}
+ */
+export function buildDevopsPrompt(templateMd, opts) {
+  const oneLine = (v) => (Array.isArray(v) ? v.join(", ") : v || "").trim().replace(/\s*\n\s*/g, ", ");
+  const rules = (opts.rules || []).map((r) => r.trim()).filter(Boolean);
+  const lines = extractPromptBlock(templateMd).split("\n").flatMap((line) => {
+    if (line.startsWith("# <Project name>")) return [line.replace("<Project name>", () => oneLine(opts.name) || "Project")];
+    const field = DEVOPS_LINES.find(([, start]) => line.startsWith(start));
+    if (field) return [field[1] + (oneLine(opts[field[0]]) || line.slice(field[1].length).replace(/^<|>$/g, ""))];
+    if (line === "- Prefer open-source tools.") return [line, ...rules.map((r) => `- ${r}`)];
+    return [line];
+  });
+  return lines.join("\n").trim() + "\n";
+}
+
+/** The text under "## heading", without the heading. */
+function sectionBody(text, heading) {
+  const start = text.indexOf(`\n## ${heading}\n`);
+  if (start === -1) throw new Error(`no section "${heading}"`);
+  const from = start + heading.length + 5;
+  const end = text.indexOf("\n## ", from);
+  return text.slice(from, end === -1 ? undefined : end).trim();
+}
+
+/** Number one part's phases with its own letter, S or D (A and E already number flows): "3. Queries" and "Phase 3" become "S3. Queries" and "Phase S3". */
+function letterPhases(text, letter) {
+  return text
+    .replace(/^(\d+)\. /gm, `- ${letter}$1. `)
+    .replace(/\b(phases?) (\d+)(?:( to |-)(\d+))?/gi, (_m, word, a, to, b) => `${word} ${letter}${a}${b ? `${to}${letter}${b}` : ""}`);
+}
+
+const PARTS = { software: ["Application", "S"], devops: ["Infrastructure", "D"] };
+
+/** Build one prompt for a project with software and infrastructure. opts: those of the other two builders. */
+export function buildCombinedPrompt(combinedMd, softwareMd, devopsMd, profilesMd, opts) {
+  const text = {
+    software: letterPhases(buildPrompt(softwareMd, profilesMd, { ...opts, security: true }), PARTS.software[1]),
+    devops: letterPhases(buildDevopsPrompt(devopsMd, opts), PARTS.devops[1]),
+  };
+  const project = sectionBody(text.software, "Project")
+    .replace(/^- Type \/ profile: (.*)$/m, (_m, type) => `- Type / profile: ${type} + DevOps`)
+    .split("\n");
+  const infrastructure = sectionBody(text.devops, "Project").split("\n").filter((l) => !l.startsWith("- Type: ") && !project.includes(l));
+  return (
+    extractPromptBlock(combinedMd)
+      .replace("<Project name>", () => (opts.name || "").trim() || "Project")
+      .replace("<project>", () => [...project, ...infrastructure].join("\n"))
+      .replace(/^<(software|devops): (.+)>$/gm, (_m, part, heading) => {
+        const [name, letter] = PARTS[part];
+        const title = heading.startsWith("Phases") ? `${name} phases (${letter}1 to ${letter}10, in order, never skipped)` : heading;
+        return `## ${title}\n${sectionBody(text[part], heading)}`;
+      })
+      .trim() + "\n"
+  );
 }
 
 export function slugify(text) {

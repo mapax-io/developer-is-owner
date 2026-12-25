@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Developer is Owner</title>
-  <meta name="description" content="Developer is Owner: a design-first, test-first, traceable SDLC for building with AI, and a prompt builder for any project.">
+  <meta name="description" content="Developer is Owner: a design-first, test-first, traceable SDLC for building with AI, and prompt builders for software, data and DevOps projects.">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
@@ -30,26 +30,71 @@
     <main id="content" tabindex="-1"><p class="muted">Loading…</p></main>
   </div>
 
+  <!-- One form for every kind of project; app.js removes the parts whose data-kinds does not name the page's kind. -->
   <template id="prompt-view">
     <h1>Prompt builder</h1>
-    <p class="lead">Fill in your project and copy the result into your AI assistant's instructions: a Claude project's instructions, a <code>CLAUDE.md</code> or <code>AGENTS.md</code> at the repo root, or your editor's rules.</p>
+    <nav class="kinds" aria-label="Kind of project">
+      <a href="#/prompt" data-kind="software">Software and data / ML</a>
+      <a href="#/prompt/devops" data-kind="devops">DevOps / infrastructure</a>
+      <a href="#/prompt/both" data-kind="both">Both in one project</a>
+    </nav>
+    <p class="lead" data-kinds="software">Fill in your project and copy the result into your AI assistant's instructions: a Claude project's instructions, a <code>CLAUDE.md</code> or <code>AGENTS.md</code> at the repo root, or your editor's rules.</p>
+    <p class="lead" data-kinds="devops">DevOps projects have <a href="#/profiles/devops">their own ten steps</a>, from discovery to production. Fill in what you already know and leave the rest: the assistant compares the options with you in step 4.</p>
+    <p class="lead" data-kinds="both">For an application and the infrastructure it runs on. The software and DevOps prompts become one, with <a href="#/profiles/devops::software-and-infrastructure-in-one-project">shared documents, numbering and gates</a>. Leave empty what is not decided yet.</p>
     <form id="prompt-form" class="form">
       <label>Project name
-        <input name="name" placeholder="HearSeek 2.0" required>
+        <input name="name" placeholder="Name of your project" required>
       </label>
-      <fieldset>
-        <legend>Project type (pick one or more)</legend>
+      <fieldset data-kinds="software both">
+        <legend>Application type (pick one or both)</legend>
         <label class="check"><input type="checkbox" name="profile" value="Software" checked> Software</label>
-        <label class="check"><input type="checkbox" name="profile" value="DevOps"> DevOps / infrastructure</label>
         <label class="check"><input type="checkbox" name="profile" value="Data-ML"> Data / ML</label>
       </fieldset>
-      <label>Stack
+      <label data-kinds="software both">Application stack
         <textarea name="stack" rows="3" placeholder="FastAPI, Postgres (Supabase), Qdrant, React / Next.js, Docker Compose"></textarea>
       </label>
-      <label>Extra project rules <span class="muted">(optional, one per line)</span>
+      <div class="row" data-kinds="devops both">
+        <label>Platform
+          <select name="platform">
+            <option value="">Not decided yet</option>
+            <option>Local machine only</option>
+            <option>Docker Compose on a server</option>
+            <option>Servers without containers</option>
+            <option>Managed containers or serverless</option>
+            <option>Managed Kubernetes</option>
+            <option>Self-hosted Kubernetes</option>
+          </select>
+        </label>
+        <label>Hosting
+          <select name="hosting">
+            <option value="">Not decided yet</option>
+            <option>Local machine or lab</option>
+            <option>Own servers or data centre</option>
+            <option>Public cloud</option>
+            <option>Own servers and public cloud</option>
+          </select>
+        </label>
+      </div>
+      <fieldset data-kinds="devops both">
+        <legend>Environments <span class="muted">(leave empty if not decided)</span></legend>
+        <label class="check"><input type="checkbox" name="environments" value="local"> Local</label>
+        <label class="check"><input type="checkbox" name="environments" value="development"> Development</label>
+        <label class="check"><input type="checkbox" name="environments" value="staging"> Staging</label>
+        <label class="check"><input type="checkbox" name="environments" value="production"> Production</label>
+      </fieldset>
+      <label data-kinds="devops both"><span>Infrastructure tools already in use or wanted <span class="muted">(optional)</span></span>
+        <textarea name="tools" rows="2" placeholder="OpenTofu, Helm, GitHub Actions"></textarea>
+      </label>
+      <label data-kinds="devops both"><span>Security and compliance needs <span class="muted">(optional)</span></span>
+        <textarea name="securityNeeds" rows="2" placeholder="Data stays in one country, client asks for ISO 27001, access only through VPN"></textarea>
+      </label>
+      <label data-kinds="devops both"><span>Monitoring and reports <span class="muted">(optional: tools, who reads what, how often)</span></span>
+        <textarea name="reporting" rows="2" placeholder="Prometheus and Grafana, monthly availability and cost report to management"></textarea>
+      </label>
+      <label><span>Extra project rules <span class="muted">(optional, one per line)</span></span>
         <textarea name="rules" rows="3" placeholder="Prefer tools the previous version already used"></textarea>
       </label>
-      <div class="row">
+      <div class="row" data-kinds="software both">
         <label>OWASP ASVS level
           <select name="asvs">
             <option value="1">1: basic</option>
@@ -57,7 +102,7 @@
             <option value="3">3: high assurance</option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" name="security" checked> Include security and assurance controls</label>
+        <label class="check" data-kinds="software"><input type="checkbox" name="security" checked> Include security and assurance controls</label>
       </div>
     </form>
     <div class="output-head">

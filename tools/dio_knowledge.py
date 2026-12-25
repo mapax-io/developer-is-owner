@@ -19,7 +19,8 @@ Usage:
     python tools/dio_knowledge.py view                  # all of it as one offline page, .dio/knowledge.html
 
 An item is an ID (REQ-001, UC-004, #27), a class, a method (ISearchService.search),
-an entity or a test. Items are read only from docs/ (and a root HISTORY.md or
+an entity or a test. In a DevOps project, which has docs/module-design.md, a module
+counts as a class and an operation or resource (network.subnet) as a method. Items are read only from docs/ (and a root HISTORY.md or
 BUGS.md); every other Markdown file git knows is searchable. Needs dio_check.py
 and, for view, dio_view.html beside it, and nothing outside Python's standard library.
 """
@@ -42,7 +43,7 @@ from pathlib import Path
 
 import dio_check as dc
 
-ID = r"(?:REQ|US|UC|Q|CR|BUG|INC)-\d{3,}"
+ID = r"(?:REQ|US|UC|Q|ADR|CR|BUG|INC)-\d{3,}"
 ID_RE = re.compile(rf"\b{ID}\b")
 ID_HEADING_RE = re.compile(rf"^#{{1,6}} ({ID})\b[: ]*(.*)$")
 HEADING_RE = re.compile(r"^#{1,6} +(.*)$")
@@ -53,8 +54,8 @@ FLOW_RE = re.compile(r"^- ([AE]\d+)\b\s*(?:\([^)]*\))?\s*:\s*(.+)$")
 NUMBERED_RE = re.compile(r"^\d+\. ")
 TEST_RE = re.compile(r"^test_(.+?)__")
 
-KINDS = {"REQ": "requirement", "US": "story", "UC": "use case", "Q": "query", "CR": "change request", "BUG": "bug", "INC": "incident"}
-KIND_ORDER = ("requirement", "story", "use case", "sketchnote", "entity", "class", "method", "test", "change request", "bug", "incident", "commit")
+KINDS = {"REQ": "requirement", "US": "story", "UC": "use case", "Q": "query", "ADR": "decision", "CR": "change request", "BUG": "bug", "INC": "incident"}
+KIND_ORDER = ("requirement", "story", "use case", "decision", "sketchnote", "entity", "class", "method", "test", "change request", "bug", "incident", "commit")
 CLASS_LINKS = ("uses", "depends on", "realizes", "creates", "inherits")
 
 SCHEMA = """
@@ -328,8 +329,8 @@ class Builder:
             self.card("requirement", id_, f"How do we know that {label} is met?", row.cells.get("Acceptance criterion", ""), row.line)
 
     def id_sections(self, text: str) -> None:
-        """Stories, use cases, queries, change requests, bugs and incidents: one '## ID: title' section each."""
-        fields = {"Covers": "covers", "About": "is about", "Impact": "affects", "Use case": "is about", "Follow-up": "led to"}
+        """Stories, use cases or scenarios, decisions, queries, change requests, bugs and incidents: one '## ID: title' section each."""
+        fields = {"Covers": "covers", "Answers": "answers", "About": "is about", "Impact": "affects", "Use case": "is about", "Follow-up": "led to"}
         for start, heading, lines in sections(text):
             match = ID_HEADING_RE.match(heading)
             if not match or match[2].startswith("<") or any("YYYY-MM-DD" in line for line in lines):
@@ -338,6 +339,8 @@ class Builder:
             self.item(id_, KINDS[id_.split("-")[0]], match[2].strip(), start)
             readable = logical_lines(lines, start)
             self.section_cards(id_, match[2].strip(), readable)
+            if id_.startswith("ADR-") and is_placeholder(next((m[2] for _, line in readable if (m := FIELD_RE.match(line)) and m[1] == "Chosen by"), "")):
+                self.problem(f"{id_} has not been chosen by the developer", start)
             for number, line in readable:
                 field = FIELD_RE.match(line)
                 if not field:
@@ -355,6 +358,10 @@ class Builder:
         values = {m[1]: (m[2], number) for number, line in lines if (m := FIELD_RE.match(line))}
         if kind == "query" and "Question" in values and "Answer" in values:
             self.card(kind, id_, f"{id_}: {values['Question'][0]}", *values["Answer"])
+        elif kind == "decision" and "Chosen" in values and not is_placeholder(values.get("Chosen by", ("",))[0]):
+            self.card(kind, id_, f"What was chosen in {label}?", *values["Chosen"])
+            if "Reason" in values:
+                self.card(kind, id_, f"Why was this chosen in {label}: {values['Chosen'][0]}?", *values["Reason"])
         elif kind == "bug" and "Cause" in values:
             self.card(kind, id_, f"What caused {label}?", *values["Cause"])
         elif kind == "incident" and "Root cause" in values:
@@ -407,12 +414,38 @@ class Builder:
                 if kind == "participant" and not match[2].startswith("--"):
                     self.link(id_, "calls", f"{receiver}.{first_name(match[4])}", number)
 
+    def design_table(self, text: str, first_column: str, wanted: dict[str, str]) -> None:
+        """A DevOps table whose rows answer requirements; wanted is {column that may not be empty: what is missing}."""
+        for row in self.rows(text, first_column):
+            name = row.cells[first_column]
+            for column, message in wanted.items():
+                if is_placeholder(row.cells.get(column, "")) or row.cells[column] == "-":
+                    self.problem(f"{first_column.lower()} {name!r} {message}", row.line)
+            for requirement in ID_RE.findall(row.cells.get("REQ", "")):
+                self.link(f"{first_column.lower()} {name}", "answers", requirement, row.line)
+
+    def monitoring(self, text: str) -> None:
+        self.design_table(text, "Target", {"Goal and period": "has no goal"})
+        self.design_table(text, "Alert", {"Owner": "has no owner", "Runbook": "has no runbook"})
+        for row in self.rows(text, "Alert"):
+            runbook = row.cells.get("Runbook", "").strip("`")
+            if not is_placeholder(runbook) and runbook != "-":
+                self.link(f"alert {row.cells['Alert']}", "has runbook", runbook, row.line)
+
+    def runbooks(self, text: str) -> None:
+        for line, heading, _lines in sections(text):
+            if heading.startswith("### ") and not is_placeholder(heading[4:]):
+                self.link(heading[4:].strip(), "is", "a runbook", line)
+
     def class_diagram(self, text: str) -> None:
         if "UC-000" in text:
             return  # unedited template
-        for row in self.rows(text, "Class"):
+        # docs/module-design.md of a DevOps project has the same tables under its own column names
+        devops = self.file == "docs/module-design.md"
+        class_, from_, to, method_ = ("Module", "From module", "To module", "Resource") if devops else ("Class", "From class", "To class", "Method")
+        for row in self.rows(text, class_):
             source, why = row.cells.get("Source", ""), row.cells.get("Justification (developer)", "")
-            for name in names(row.cells["Class"]):
+            for name in names(row.cells[class_]):
                 self.item(name, "class", row.cells.get("Kind", ""), row.line)
                 if source.startswith("UC-"):
                     continue
@@ -420,16 +453,17 @@ class Builder:
                     self.problem(f"{name} has no justification from the developer", row.line)
                 else:
                     self.card("class", name, f"Why does {name} exist?", why, row.line)
-        for row in self.rows(text, "From class"):
-            for src in names(row.cells["From class"]):
-                for dst in names(row.cells.get("To class", "")):
+        for row in self.rows(text, from_):
+            for src in names(row.cells[from_]):
+                for dst in names(row.cells.get(to, "")):
                     self.link(src, row.cells.get("Relation", ""), dst, row.line)
-        for row in self.rows(text, "Method"):
-            method = first_name(row.cells["Method"])
+        for row in self.rows(text, method_):
+            method = first_name(row.cells[method_])
             if "." not in method:
-                self.problem(f"{row.cells['Method']!r} is not a method such as ISearchService.search(query: str)", row.line)
+                example = "resource such as network.subnet" if devops else "method such as ISearchService.search(query: str)"
+                self.problem(f"{row.cells[method_]!r} is not a {example}", row.line)
                 continue
-            self.item(method, "method", row.cells["Method"], row.line)
+            self.item(method, "method", row.cells[method_], row.line)
             self.link(method.rpartition(".")[0], "has method", method, row.line)
             self.card("method", method, f"What can {method} raise?", row.cells.get("Raises", ""), row.line)
             if row.cells.get("From", "").startswith("UC-"):
@@ -438,9 +472,9 @@ class Builder:
     def traceability(self, text: str) -> None:
         for row in self.rows(text, "REQ"):
             for use_case in ID_RE.findall(row.cells.get("UC", "")):
-                for method in names(row.cells.get("Methods", "")):
+                for method in names(row.cells.get("Methods", row.cells.get("Resources", ""))):
                     self.link(use_case, "delivers", method, row.line)
-                for test in names(row.cells.get("Tests", "")):
+                for test in names(row.cells.get("Tests", row.cells.get("Checks", ""))):
                     self.db.execute("INSERT OR IGNORE INTO item VALUES (?, 'test', '', ?, ?)", (test, self.file, row.line))
                     self.link(test, "belongs to", use_case, row.line)
 
@@ -532,12 +566,18 @@ class Builder:
                 self.sequence(text, match[1])
             elif path == "docs/requirements.md":
                 self.requirements(text)
-            elif path in ("docs/user-stories.md", "docs/use-cases.md", "docs/queries.md", "docs/change-requests.md",
+            elif path in ("docs/user-stories.md", "docs/use-cases.md", "docs/scenarios.md", "docs/decisions.md", "docs/queries.md", "docs/change-requests.md",
                           "docs/bugs.md", "BUGS.md", "docs/security/incidents.md"):
                 self.id_sections(text)
             elif path == "docs/data-design.md":
                 self.data_design(text)
-            elif path == "docs/class-diagram.md":
+            elif path == "docs/security/measures.md":
+                self.design_table(text, "Measure", {"Check": "has no check"})
+            elif path == "docs/monitoring.md":
+                self.monitoring(text)
+            elif path == "docs/runbooks.md":
+                self.runbooks(text)
+            elif path in ("docs/class-diagram.md", "docs/module-design.md"):
                 self.class_diagram(text)
             elif path == "docs/traceability.md":
                 self.traceability(text)
@@ -643,6 +683,9 @@ def impact(db: sqlite3.Connection, name: str) -> dict[str, list[tuple[str, str, 
     found: set[str] = set()
     if kind == "sketchnote":
         found |= out({start}, "draws")
+    elif kind == "decision":
+        requirements = out({start}, "answers")
+        found |= requirements | into(requirements, "covers") | into({start}, "affects", "is about")
     elif kind in ("commit", "change request", "bug", "incident", "query"):
         found |= out({start}, "serves", "is about", "affects", "led to", "fills", "changes", "passes") | into({start}, "serves", "led to")
     elif kind in ("requirement", "story", "use case", "entity"):
@@ -650,7 +693,7 @@ def impact(db: sqlite3.Connection, name: str) -> dict[str, list[tuple[str, str, 
         use_cases = {start} if kind == "use case" else stories | into(stories, "covers") | into({start}, "touches")
         use_cases = {u for u in use_cases if u.startswith("UC-")}
         methods = out(out(use_cases, "has step"), "calls") | out(use_cases, "delivers")
-        found |= stories | use_cases | methods | into(methods, "has method") | into(use_cases, "belongs to", "serves", "draws")
+        found |= stories | use_cases | methods | into({start}, "answers") | into(methods, "has method") | into(use_cases, "belongs to", "serves", "draws")
         if kind == "use case":
             found |= out({start}, "covers", "touches")
     else:
@@ -692,11 +735,20 @@ def find_gaps(db: sqlite3.Connection) -> list[tuple[str, str]]:
 
     uncovered = """SELECT id, file, line FROM item i WHERE kind = '{}'
         AND NOT EXISTS (SELECT 1 FROM link WHERE src = i.id AND rel = 'is')
-        AND NOT EXISTS (SELECT 1 FROM link WHERE dst = i.id AND rel = 'covers' AND src LIKE '{}-%')"""
+        AND NOT EXISTS (SELECT 1 FROM link WHERE dst = i.id AND rel = 'covers' AND src LIKE '{}-%')
+        AND NOT EXISTS (SELECT 1 FROM link WHERE dst = i.id AND (rel = 'answers' OR src IN (SELECT id FROM item WHERE file = 'docs/scenarios.md')))"""
     if begun("SELECT 1 FROM item WHERE kind = 'story'"):
         add(uncovered.format("requirement", "US"), "{0} is covered by no user story")
     if begun("SELECT 1 FROM item WHERE kind = 'use case'"):
         add(uncovered.format("story", "UC"), "{0} is covered by no use case")
+    if begun("SELECT 1 FROM item WHERE file = 'docs/module-design.md'"):
+        add("""SELECT id, file, line FROM item i WHERE kind = 'requirement'
+            AND NOT EXISTS (SELECT 1 FROM link WHERE src = i.id AND rel = 'is')
+            AND NOT EXISTS (SELECT 1 FROM link WHERE dst = i.id AND rel IN ('covers', 'answers'))""",
+            "{0} is answered by no scenario, decision, measure or target")
+    if begun("SELECT 1 FROM link WHERE dst = 'a runbook'"):
+        add("""SELECT src, dst, file, line FROM link WHERE rel = 'has runbook'
+               AND dst NOT IN (SELECT src FROM link WHERE dst = 'a runbook')""", "{0} names the runbook {1}, which is not in runbooks.md")
     if begun("SELECT 1 FROM item WHERE kind = 'entity'"):
         add("""SELECT src, dst, file, line FROM link WHERE rel = 'touches' AND dst NOT IN (SELECT id FROM item WHERE kind = 'entity')""",
             "{0} touches {1}, which is not in data-design.md")
@@ -719,6 +771,12 @@ def find_gaps(db: sqlite3.Connection) -> list[tuple[str, str]]:
     if begun("SELECT 1 FROM link WHERE rel = 'fills'"):
         add("""SELECT id, file, line FROM item WHERE kind = 'method'
                AND id NOT IN (SELECT dst FROM link WHERE rel = 'fills')""", "{0} is not filled in by any commit")
+    if begun("SELECT 1 FROM item WHERE file = 'docs/module-design.md'"):
+        both = begun("SELECT 1 FROM item WHERE file = 'docs/class-diagram.md'")
+        words = {"the method trace": "the method or resource trace" if both else "the resource trace",
+                 "the extracted classes": "the extracted classes or modules" if both else "the modules table"}
+        for word, other in words.items():
+            found = [(message.replace(word, other), where) for message, where in found]
     return list(dict.fromkeys(found))
 
 
@@ -756,12 +814,20 @@ def mind_map(db: sqlite3.Connection, name: str | None = None) -> dict:
             shown.update([id_, *use_cases])
             return leaf(id_, [leaf(u) for u in use_cases])
 
-        requirements = [leaf(r, [story(s) for s in covering(r, "US")]) for r in of_kind("requirement")]
+        scenarios = set(ids("SELECT id FROM item WHERE file = 'docs/scenarios.md'"))
+
+        def answers(id_: str) -> list[dict]:
+            """User stories, and the operational scenarios and decisions of a DevOps project."""
+            found = [u for u in covering(id_, "UC") if u in scenarios] + ids("SELECT src FROM link WHERE rel = 'answers' AND dst = ? AND src LIKE 'ADR-%'", id_)
+            shown.update(found)
+            return [story(s) for s in covering(id_, "US")] + [leaf(i) for i in found]
+
+        requirements = [leaf(r, answers(r)) for r in of_kind("requirement")]
         loose = [leaf(u) for u in of_kind("use case") if u not in shown and not ids(
             "SELECT dst FROM link WHERE src = ? AND rel = 'covers' AND dst LIKE 'US-%'", u)]
         loose += [story(s) for s in of_kind("story") if s not in shown]
         children = group("Requirements", requirements) + group("Not connected", loose)
-        for kind, label in (("query", "Queries"), ("entity", "Data"), ("change request", "Change requests"), ("bug", "Bugs"), ("incident", "Incidents"), ("sketchnote", "Sketchnotes")):
+        for kind, label in (("query", "Queries"), ("decision", "Decisions"), ("entity", "Data"), ("change request", "Change requests"), ("bug", "Bugs"), ("incident", "Incidents"), ("sketchnote", "Sketchnotes")):
             children += group(label, [leaf(i) for i in of_kind(kind)])
         return node("Project", children)
 

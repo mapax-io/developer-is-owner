@@ -5,8 +5,8 @@
     python tools/build_knowledge.py --check   # fail if it is out of date
 
 The site has no build step, so the file is committed. Its map and cards repeat
-spec/dio.json and its search text repeats the Markdown pages. Never edit it by
-hand, and run build_steps.py first, because spec/steps.md is searched too.
+spec/dio.json and spec/devops.json, and its search text repeats the Markdown pages. Never edit it by
+hand, and run build_steps.py first, because the playbooks are searched too.
 Projects that use DIO do not need this script; they use dio_knowledge.py.
 """
 from __future__ import annotations
@@ -17,6 +17,7 @@ import json
 import sys
 from pathlib import Path
 
+import build_steps
 import dio_knowledge as dk
 
 slugify = dk.slugify
@@ -26,6 +27,8 @@ ROUTES = {
     "SDLC.md": "#/handbook",
     "STANDARDS.md": "#/standards",
     "spec/steps.md": "#/steps",
+    "spec/devops-steps.md": "#/steps/devops",
+    "profiles/devops.md": "#/profiles/devops",
     "profiles/README.md": "#/profiles",
 }
 
@@ -36,7 +39,7 @@ def route(path: str) -> str:
 
 def pages(root: Path) -> list[str]:
     folders = [p.relative_to(root).as_posix() for f in ("profiles", "templates") for p in sorted((root / f).rglob("*.md"))]
-    return ["SDLC.md", "STANDARDS.md", "spec/steps.md", "RELEASES.md", *folders]
+    return ["SDLC.md", "STANDARDS.md", "spec/steps.md", "spec/devops-steps.md", "RELEASES.md", *folders]
 
 
 def search_sections(root: Path) -> list[dict]:
@@ -61,35 +64,42 @@ def numbered(items: list[str]) -> str:
     return "\n".join(f"{n}. {i}" for n, i in enumerate(items, 1))
 
 
-def phase_link(phase: dict) -> str:
-    return "#/steps::" + slugify(f"{phase['id']} · {phase['name']}")
+def phase_link(phase: dict, page: str = "#/steps") -> str:
+    return page + "::" + slugify(f"{phase['id']} · {phase['name']}")
 
 
-def mind_map(spec: dict) -> dict:
+def leaf(label: str, href: str = "") -> dict:
+    return {"label": label, "href": href} if href else {"label": label}
+
+
+def phase_nodes(spec: dict, page: str = "#/steps") -> list[dict]:
     standards = {s["id"]: s["name"] for s in spec["standards"]}
     gates = {g["id"]: g for g in spec["gates"]}
-
-    def leaf(label: str, href: str = "") -> dict:
-        return {"label": label, "href": href} if href else {"label": label}
 
     phases = []
     for p in spec["phases"]:
         parts = []
         if p["gate"]:
-            parts.append({"label": f"Gate {p['gate']}", "href": "#/handbook::4-gates", "children": [leaf(c) for c in gates[p["gate"]]["checks"]]})
+            parts.append({"label": f"Gate {p['gate']}", "href": "#/handbook::4-gates" if page == "#/steps" else phase_link(p, page), "children": [leaf(c) for c in gates[p["gate"]]["checks"]]})
         parts.append({"label": "Documents", "children": [leaf(o["file"], route(o["template"]) if (o.get("template") or "").endswith(".md") else "") for o in p["outputs"]]})
         parts.append({"label": "Standards", "children": [leaf(f"{standards[s['standard']]}: {s['control']}") for s in p["standards"]]})
-        phases.append({"label": f"{p['id']} {p['name']}", "href": phase_link(p), "children": parts})
+        phases.append({"label": f"{p['id']} {p['name']}", "href": phase_link(p, page), "children": parts})
+    return phases
+
+
+def mind_map(spec: dict, devops: dict) -> dict:
     methods = [{"label": title, "href": "#/steps::" + slugify(heading), "children": [leaf(s) for s in spec["methods"][key]["steps"]]}
                for key, title, heading in METHODS]
     roles = [{"label": r["name"], "children": [leaf("Does: " + r["does"]), leaf("Never: " + r["never"])]} for r in spec["roles"]]
     return {"label": spec["name"], "children": [
-        {"label": "Phases", "children": phases},
+        {"label": "Phases", "children": phase_nodes(spec)},
+        {"label": "DevOps steps", "href": "#/profiles/devops", "children": phase_nodes(devops, DEVOPS_PAGE)},
         {"label": "Methods", "children": methods},
         {"label": "Roles", "href": "#/handbook::3-roles", "children": roles},
     ]}
 
 
+DEVOPS_PAGE = "#/steps/devops"
 METHODS = (
     ("update", "Update method", "Update method (every change)"),
     ("change_request", "Change request method", "Change request method"),
@@ -98,21 +108,25 @@ METHODS = (
 )
 
 
-def flashcards(spec: dict) -> list[dict]:
+def flashcards(spec: dict, devops: dict) -> list[dict]:
     cards = []
-    phases = {p["id"]: p for p in spec["phases"]}
 
     def card(deck: str, question: str, answer: str, href: str) -> None:
         id_ = hashlib.sha256(f"{question}\n{answer}".encode()).hexdigest()[:12]
         cards.append({"id": id_, "deck": deck, "question": question, "answer": answer, "href": href})
 
-    for p in spec["phases"]:
-        label = f"{p['id']} ({p['name']})"
-        card("Phases", f"What is the goal of {label}?", p["goal"], phase_link(p))
-        card("Phases", f"What must be true before {label} is finished?", bullets(p["exit_criteria"]), phase_link(p))
-    for g in spec["gates"]:
-        p = phases[g["after"]]
-        card("Gates", f"What does the developer check at {g['id']}, after {p['id']} ({p['name']})?", bullets(g["checks"]), "#/handbook::4-gates")
+    def phase_cards(source: dict, start: str, decks: tuple[str, str], page: str, gate_link: str) -> None:
+        phases = {p["id"]: p for p in source["phases"]}
+        for p in source["phases"]:
+            label = f"{p['id']} ({p['name']})"
+            card(decks[0], f"{start}What is the goal of {label}?", p["goal"], phase_link(p, page))
+            card(decks[0], f"{start}What must be true before {label} is finished?", bullets(p["exit_criteria"]), phase_link(p, page))
+        for g in source["gates"]:
+            p = phases[g["after"]]
+            card(decks[1], f"{start}What does the developer check at {g['id']}, after {p['id']} ({p['name']})?", bullets(g["checks"]), gate_link or phase_link(p, page))
+
+    phase_cards(spec, "", ("Phases", "Gates"), "#/steps", "#/handbook::4-gates")
+    phase_cards(devops, "DevOps: ", ("DevOps", "DevOps"), DEVOPS_PAGE, "")
     for r in spec["roles"]:
         who = {"ai": "the AI assistant", "developer": "the developer", "stakeholder": "a stakeholder"}[r["id"]]
         card("Roles", f"What does {who} do?", r["does"], "#/handbook::3-roles")
@@ -145,8 +159,8 @@ def sketchnotes(root: Path) -> list[dict]:
 
 
 def collect(root: Path = ROOT) -> dict:
-    spec = json.loads((root / "spec" / "dio.json").read_text(encoding="utf-8"))
-    return {"map": mind_map(spec), "cards": flashcards(spec), "sketchnotes": sketchnotes(root), "sections": search_sections(root)}
+    spec, devops = build_steps.load("dio.json", root), build_steps.load("devops.json", root)
+    return {"map": mind_map(spec, devops), "cards": flashcards(spec, devops), "sketchnotes": sketchnotes(root), "sections": search_sections(root)}
 
 
 def render(data: dict) -> str:

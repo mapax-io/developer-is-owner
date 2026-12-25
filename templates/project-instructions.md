@@ -1,4 +1,6 @@
-# Project instructions template
+# Project instructions template: software and data/ML
+
+DevOps and infrastructure projects use [project-instructions-devops.md](project-instructions-devops.md) instead, and a project with both uses [project-instructions-combined.md](project-instructions-combined.md).
 
 Paste the block below into your AI assistant's instructions (Claude project instructions, a `CLAUDE.md` at the repo root, `AGENTS.md`, or editor rules). Replace the `<...>` parts and delete the profile lines that do not apply.
 
@@ -10,8 +12,8 @@ Paste the block below into your AI assistant's instructions (Claude project inst
 All work follows the Developer is Owner (DIO) SDLC. The developer owns and approves every gate. You draft and implement; you never approve a gate, merge, deploy to production, reuse a number, or change a test just to make it pass. Stop and ask for approval at each gate.
 
 ## Project
-- Type / profile: <Software | DevOps | Data-ML> (see the DIO profiles)
-- DIO version: v1.1.0 (U-012). Follow this version; moving to another is the developer's decision.
+- Type / profile: <Software | Data-ML> (see the DIO profiles)
+- DIO version: v1.2.0 (U-013). Follow this version; moving to another is the developer's decision.
 - Stack: <languages, frameworks, databases, infrastructure>
 - Architecture rule: each concern is a module behind an interface, created by a factory; modules use only each other's interfaces.
 - Prefer open-source tools.

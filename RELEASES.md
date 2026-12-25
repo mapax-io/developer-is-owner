@@ -19,11 +19,24 @@ The question is always: what does this mean for a project that already follows D
 
 ## Making a release
 
-1. On `develop`, the version is the same in `spec/dio.json`, `SDLC.md`, `templates/project-instructions.md` and the top entry below. The tests check this.
+1. On `develop`, the version is the same in `spec/dio.json`, `SDLC.md`, `templates/project-instructions.md`, `templates/project-instructions-devops.md` and the top entry below. The tests check this.
 2. The developer reviews and merges the pull request to `main`. CI rejects a version that already has a tag.
 3. The developer tags `main`: `git fetch origin`, `git tag -a v1.0.0 origin/main -m "Developer is Owner v1.0.0"`, `git push origin v1.0.0`, with the new version in place of `v1.0.0`.
 
+## v1.2.0 · 2026-12-25
+
+**Updates:** U-013.
+
+- DevOps projects have ten steps of their own: discovery, requirements, scenarios, solution architecture, security, monitoring and reporting, detailed design, failing checks, implementation, and production.
+- They also have their own prompt, their own page in the prompt builder, their own document templates and playbook, and checks in the project knowledge tool.
+- A project with both software and infrastructure can use a combined prompt, with shared gates and numbering.
+- The CI template no longer uses a hijacked version of the Trivy scanner. A project that copied the template should copy that step again, and replace its CI secrets if its CI ran on 19 or 20 March 2026.
+
+A project that follows v1.1.0 can move to v1.2.0 without changing anything. A DevOps project that already follows the earlier phases can finish on them, or move to the new steps through a change request.
+
 ## v1.1.0 · 2026-12-22
+
+The tag v1.1.0 was placed before U-011 and U-012 reached `main`, so it holds the same files as v1.0.0. Use v1.2.0 to get them.
 
 **Updates:** U-011 to U-012.
 

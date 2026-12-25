@@ -41,6 +41,10 @@ jobs:
       # - uses: actions/setup-python@v5
       #   with: { python-version: "3.12" }
       # - run: pip install -r requirements.txt && pytest
+      # DevOps: static, policy and plan checks, then your own suite, e.g.:
+      # - run: terraform fmt -check -recursive && terraform init -backend=false && terraform validate
+      # - run: docker compose config --quiet
+      # - run: tests/run.sh
       - run: echo "Add your test commands here" && exit 1
 
   security:
@@ -57,7 +61,9 @@ jobs:
       - name: SAST (Semgrep)
         run: pipx run semgrep scan --config auto --error --severity ERROR
       - name: Dependency and misconfiguration scan (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        # Pinned by commit: the tags of versions before 0.35.0 were hijacked in March 2026.
+        # Move to a newer release by its full commit SHA, never by a tag.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           severity: CRITICAL,HIGH

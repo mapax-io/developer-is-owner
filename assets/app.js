@@ -1,5 +1,5 @@
 import { showExplore } from "./explore.js";
-import { buildPrompt, slugify } from "./prompt.js";
+import { buildCombinedPrompt, buildDevopsPrompt, buildPrompt, slugify } from "./prompt.js";
 
 const REPO = "https://github.com/mapax-io/developer-is-owner";
 const content = document.getElementById("content");
@@ -7,7 +7,9 @@ const toc = document.getElementById("toc");
 const cache = new Map();
 
 const TEMPLATES = [
-  ["templates/project-instructions.md", "Project instructions", "The prompt for your AI assistant (use the Prompt builder to fill it in)"],
+  ["templates/project-instructions.md", "Project instructions", "The software and data/ML prompt for your AI assistant (use the Prompt builder to fill it in)"],
+  ["templates/project-instructions-devops.md", "Project instructions: DevOps", "The DevOps prompt for your AI assistant (use the Prompt builder to fill it in)"],
+  ["templates/project-instructions-combined.md", "Project instructions: both", "How the Prompt builder joins the two for a project with software and infrastructure"],
   ["templates/docs/HISTORY.md", "HISTORY.md", "Numbered update history, newest first"],
   ["templates/docs/requirements.md", "requirements.md", "REQ-xxx, one testable statement each"],
   ["templates/docs/queries.md", "queries.md", "Q-xxx, append-only questions to stakeholders"],
@@ -29,6 +31,19 @@ const TEMPLATES = [
   ["templates/docs/security/incidents.md", "Incidents", "INC-xxx"],
   ["templates/docs/evidence/README.md", "Evidence pack", "What each release ships with"],
   ["templates/.github/pull_request_template.md", "Pull request template", "DIO checklist for every PR"],
+];
+
+const DEVOPS_TEMPLATES = [
+  ["templates/devops/docs/discovery.md", "discovery.md", "What exists today, and what limits us"],
+  ["templates/devops/docs/scenarios.md", "scenarios.md", "UC-xxx: deploy, roll back, restore and the rest"],
+  ["templates/devops/docs/decisions.md", "decisions.md", "ADR-xxx: options compared, chosen by the developer"],
+  ["templates/devops/docs/architecture.md", "architecture.md", "Environments, network, state and secrets"],
+  ["templates/devops/docs/security/measures.md", "Security measures", "Each measure with the check that proves it"],
+  ["templates/devops/docs/monitoring.md", "monitoring.md", "Targets, alerts, dashboards and reports"],
+  ["templates/devops/docs/sequence/UC-000-scenario-template.md", "Sequence diagram", "One per scenario"],
+  ["templates/devops/docs/module-design.md", "module-design.md", "Modules, dependencies, operations and resources"],
+  ["templates/devops/docs/runbooks.md", "runbooks.md", "Runbooks, routine changes and the operation log"],
+  ["templates/devops/docs/traceability.md", "traceability.md", "REQ to commit matrix"],
 ];
 
 const escapeHtml = (s) =>
@@ -61,6 +76,8 @@ function resolveLink(href, basePath) {
   const dir = basePath.includes("/") ? basePath.slice(0, basePath.lastIndexOf("/") + 1) : "";
   const path = new URL(href, "https://x/" + dir).pathname.slice(1);
   if (path === "README.md") return "#/"; // Vercel never serves the root README.md, so the home page stands in for it
+  if (path === "spec/steps.md") return "#/steps";
+  if (path === "spec/devops-steps.md") return "#/steps/devops";
   if (path.endsWith(".md")) return "#/doc/" + path;
   if (path === "profiles/") return "#/profiles";
   if (path.startsWith("templates/")) return "#/templates";
@@ -123,44 +140,62 @@ async function showMarkdown(path, { before = "" } = {}) {
 
 function showTemplates() {
   toc.replaceChildren();
-  const cards = TEMPLATES.map(
-    ([path, title, desc]) =>
-      `<a class="card" href="#/doc/${escapeHtml(path)}"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(desc)}</span></a>`,
-  ).join("");
+  const cards = (templates) =>
+    templates.map(
+      ([path, title, desc]) =>
+        `<a class="card" href="#/doc/${escapeHtml(path)}"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(desc)}</span></a>`,
+    ).join("");
   content.innerHTML = `<h1>Templates</h1>
     <p class="lead">Copy <code>templates/docs/</code> into your project as <code>docs/</code>, and <code>templates/.github/</code> into <code>.github/</code>. Or <a href="${REPO}/archive/refs/heads/main.zip">download the repo</a>.</p>
-    <div class="cards">${cards}</div>`;
+    <div class="cards">${cards(TEMPLATES)}</div>
+    <h2>DevOps projects</h2>
+    <p>Copy <code>templates/devops/docs/</code> over <code>docs/</code> too, and delete <code>user-stories.md</code>, <code>use-cases.md</code>, <code>data-design.md</code> and <code>class-diagram.md</code>. A project with both software and infrastructure keeps them. See the <a href="#/profiles/devops">DevOps profile</a>.</p>
+    <div class="cards">${cards(DEVOPS_TEMPLATES)}</div>`;
 }
 
-async function showPrompt() {
+const PROMPT_TEMPLATES = {
+  software: ["templates/project-instructions.md", "profiles/README.md"],
+  devops: ["templates/project-instructions-devops.md"],
+  both: ["templates/project-instructions-combined.md", "templates/project-instructions.md", "templates/project-instructions-devops.md", "profiles/README.md"],
+};
+const PROMPT_BUILDERS = { software: buildPrompt, devops: buildDevopsPrompt, both: buildCombinedPrompt };
+const PROMPT_LISTS = ["profile", "environments"]; // several checkboxes with one name
+
+function readForm(form) {
+  const values = {};
+  for (const field of form.querySelectorAll("[name]")) {
+    if (PROMPT_LISTS.includes(field.name)) (values[field.name] ??= []).push(...(field.checked ? [field.value] : []));
+    else values[field.name] = field.type === "checkbox" ? field.checked : field.value;
+  }
+  return values;
+}
+
+function fillForm(form, values) {
+  for (const field of form.querySelectorAll("[name]")) {
+    const value = values[field.name];
+    if (value === undefined) continue;
+    if (PROMPT_LISTS.includes(field.name)) field.checked = value.includes(field.value);
+    else if (field.type === "checkbox") field.checked = value;
+    else field.value = value;
+  }
+}
+
+/** kind: software, devops or both. Each keeps its own answers in the reader's browser. */
+async function showPrompt(kind) {
+  const templates = await Promise.all(PROMPT_TEMPLATES[kind].map(fetchText));
   toc.replaceChildren();
   content.replaceChildren(document.getElementById("prompt-view").content.cloneNode(true));
-  const [template, profiles] = await Promise.all([
-    fetchText("templates/project-instructions.md"),
-    fetchText("profiles/README.md"),
-  ]);
+  content.querySelectorAll("[data-kinds]").forEach((part) => part.dataset.kinds.split(" ").includes(kind) || part.remove());
+  content.querySelector(`[data-kind="${kind}"]`).setAttribute("aria-current", "page");
   const form = document.getElementById("prompt-form");
+  const store = kind === "software" ? "dio-prompt" : `dio-prompt-${kind}`;
+  const saved = JSON.parse(localStorage.getItem(store) || "{}");
+  fillForm(form, { ...saved, profile: saved.profile ?? saved.profiles }); // "profiles" before v1.2.0
   const out = document.getElementById("prompt-out");
-  const saved = JSON.parse(localStorage.getItem("dio-prompt") || "null");
-  if (saved) {
-    form.name.value = saved.name || "";
-    form.stack.value = saved.stack || "";
-    form.rules.value = saved.rules || "";
-    form.asvs.value = String(saved.asvs || 2);
-    form.security.checked = saved.security !== false;
-    form.querySelectorAll('[name="profile"]').forEach((c) => (c.checked = (saved.profiles || ["Software"]).includes(c.value)));
-  }
   const update = () => {
-    const opts = {
-      name: form.name.value,
-      profiles: [...form.querySelectorAll('[name="profile"]:checked')].map((c) => c.value),
-      stack: form.stack.value,
-      rules: form.rules.value.split("\n"),
-      asvs: Number(form.asvs.value),
-      security: form.security.checked,
-    };
-    out.textContent = buildPrompt(template, profiles, opts);
-    localStorage.setItem("dio-prompt", JSON.stringify({ ...opts, rules: form.rules.value }));
+    const values = readForm(form);
+    localStorage.setItem(store, JSON.stringify(values));
+    out.textContent = PROMPT_BUILDERS[kind](...templates, { ...values, profiles: values.profile, rules: values.rules.split("\n") });
   };
   form.addEventListener("input", update);
   form.addEventListener("submit", (e) => e.preventDefault());
@@ -184,7 +219,9 @@ async function showPrompt() {
 
 const HOME_CARDS = `<div class="cards">
   <a class="card" href="#/handbook"><strong>Read the handbook</strong><span>Principles, gates, phases, update and change request methods, security controls</span></a>
-  <a class="card" href="#/prompt"><strong>Build a prompt</strong><span>Instructions for your AI assistant, filled in for your project</span></a>
+  <a class="card" href="#/prompt"><strong>Build a prompt</strong><span>Instructions for your AI assistant, for a software or data / ML project</span></a>
+  <a class="card" href="#/prompt/devops"><strong>Build a DevOps prompt</strong><span>Discovery, platform, security, monitoring and reports, then implementation</span></a>
+  <a class="card" href="#/prompt/both"><strong>Build a combined prompt</strong><span>One project with an application and the infrastructure it runs on</span></a>
   <a class="card" href="#/explore"><strong>Explore</strong><span>Search everything, see how DIO connects on a mind map, learn it with flashcards, or see it on one page</span></a>
   <a class="card" href="#/steps"><strong>Steps for AI models</strong><span>Every phase with its inputs, outputs, exit checks and the standards that apply; also as spec/dio.json and llms.txt</span></a>
   <a class="card" href="#/standards"><strong>Standards</strong><span>ISO 27001, SOC 2, OWASP, NIST SSDF, SLSA and more, mapped to gates</span></a>
@@ -217,12 +254,12 @@ async function showHome() {
   toc.replaceChildren();
   content.innerHTML = `<h1>Developer is Owner</h1>
     <p class="lead">A design-first, test-first, fully traceable lifecycle for building with an AI assistant, where the developer owns every decision and the AI drafts and implements only what the developer has approved.</p>
-    <p>The same pipeline, numbering, history and change control work for software, DevOps and infrastructure, and data and ML projects. Only the design artifacts change between them.</p>
+    <p>The same gates, numbering, history and change control work for software, data and ML, and DevOps projects. DevOps projects have <a href="#/profiles/devops">their own ten steps</a>, and a project with both can combine them.</p>
     ${HOME_CARDS}
     <h2>Adopt it in a project</h2>
     <ol>
       <li>Build your project's prompt in the <a href="#/prompt">Prompt builder</a> and paste it into your AI assistant's instructions, or save it as <code>CLAUDE.md</code>.</li>
-      <li>Copy the <a href="#/templates">templates</a> into your project: <code>templates/docs/</code> becomes <code>docs/</code>. Copy <code>tools/dio_check.py</code>, <code>tools/dio_knowledge.py</code> and <code>tools/dio_view.html</code> into <code>tools/</code>.</li>
+      <li>Copy the <a href="#/templates">templates</a> into your project: <code>templates/docs/</code> becomes <code>docs/</code>, and for a DevOps project <code>templates/devops/docs/</code> goes over it. Copy <code>tools/dio_check.py</code>, <code>tools/dio_knowledge.py</code> and <code>tools/dio_view.html</code> into <code>tools/</code>.</li>
       <li>Make the first commit <code>#1 [DESIGN] Adopt Developer is Owner</code> with history entry <code>U-001</code>.</li>
       <li>Start Phase 1 of the <a href="#/handbook">handbook</a>: requirements.</li>
     </ol>
@@ -239,14 +276,14 @@ async function route() {
     if (section === "handbook") await showMarkdown("SDLC.md");
     else if (section === "profiles") await showMarkdown(rest.length ? `profiles/${rest.join("/")}.md` : "profiles/README.md");
     else if (section === "standards") await showMarkdown("STANDARDS.md");
-    else if (section === "steps") await showMarkdown("spec/steps.md");
+    else if (section === "steps") await showMarkdown(rest[0] === "devops" ? "spec/devops-steps.md" : "spec/steps.md");
     else if (section === "templates") showTemplates();
     else if (section === "explore") {
       const data = JSON.parse(await fetchText("spec/knowledge.json"));
       toc.replaceChildren();
       showExplore(content, data, rest[0]);
     }
-    else if (section === "prompt") await showPrompt();
+    else if (section === "prompt") await showPrompt(rest[0] in PROMPT_BUILDERS ? rest[0] : "software");
     else if (section === "doc" && rest.length) await showMarkdown(rest.join("/"));
     else await showHome();
   } catch (err) {

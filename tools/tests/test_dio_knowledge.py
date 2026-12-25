@@ -25,16 +25,30 @@ def commit(repo, message):
     git(repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-F", "-", input=message)
 
 
-@pytest.fixture(scope="session")
-def committed_sample(tmp_path_factory):
-    root = tmp_path_factory.mktemp("sample") / "library"
-    shutil.copytree(SAMPLE, root)
+def commit_sample(source, root):
+    shutil.copytree(source, root)
     messages = (root / "commits.txt").read_text().split("===\n")
     (root / "commits.txt").unlink()
     git(root.parent, "init", "-q", str(root))
     for message in messages:
         commit(root, message)
     return root
+
+
+@pytest.fixture(scope="session")
+def committed_sample(tmp_path_factory):
+    return commit_sample(SAMPLE, tmp_path_factory.mktemp("sample") / "library")
+
+
+@pytest.fixture(scope="session")
+def committed_devops(tmp_path_factory):
+    return commit_sample(SAMPLE.with_name("sample-devops"), tmp_path_factory.mktemp("sample") / "platform")
+
+
+@pytest.fixture
+def devops(committed_devops, tmp_path):
+    """The sample DevOps project with its commits, as a copy each test may change."""
+    return Path(shutil.copytree(committed_devops, tmp_path / "platform"))
 
 
 @pytest.fixture
@@ -499,3 +513,89 @@ def test_sketchnote_list_shows_each_state(repo, sketch, capsys):
     capsys.readouterr()
     assert dk.main(["--repo", str(repo), "sketchnote"]) == 0
     assert "docs/sketchnotes/UC-001.svg  is waiting for the developer's approval" in capsys.readouterr().out
+
+
+# --- DevOps projects ---
+
+
+def test_devops_sample_has_no_gaps(devops):
+    assert gaps(devops) == []
+
+
+@pytest.mark.parametrize("file, old, new, gap", [
+    ("docs/decisions.md", "**Chosen by:** Dana", "**Chosen by:** <developer>", "ADR-001 has not been chosen by the developer"),
+    ("docs/decisions.md", "- **Chosen by:** Dana\n", "", "ADR-001 has not been chosen by the developer"),
+    ("docs/security/measures.md", "test_create__no_public_address", "", "measure 'Private subnet only' has no check"),
+    ("docs/monitoring.md", "| Operations |", "| |", "alert 'Target at risk' has no owner"),
+    ("docs/monitoring.md", "| Cluster is down |", "| |", "alert 'Target at risk' has no runbook"),
+    ("docs/monitoring.md", "| Cluster is down |", "| Other |", "alert Target at risk names the runbook Other, which is not in runbooks.md"),
+    ("docs/monitoring.md", "99.5% per month", "", "target 'Availability' has no goal"),
+    ("docs/security/measures.md", "REQ-003", "REQ-002", "REQ-003 is answered by no scenario, decision, measure or target"),
+    ("docs/module-design.md", "One place for names and tags", "", "naming has no justification from the developer"),
+    ("docs/module-design.md", "| pipeline.run(env) | Start | UC-001 step 1 |\n", "", "UC-001 step 1 calls pipeline.run, which is not in the resource trace"),
+    ("docs/module-design.md", "network.subnet |", "subnet |", "'subnet' is not a resource such as network.subnet"),
+])
+def test_devops_gaps(devops, file, old, new, gap):
+    edit(devops, file, old, new)
+    assert gap in gaps(devops)
+
+
+def test_runbook_is_not_missing_before_any_is_written(devops):
+    (devops / "docs/runbooks.md").unlink()
+    assert gaps(devops) == []
+
+
+def test_requirement_is_not_unanswered_before_modules_are_designed(devops):
+    for file in ("module-design.md", "traceability.md", "security/measures.md"):
+        (devops / "docs" / file).unlink()
+    assert not any("REQ-003" in gap for gap in gaps(devops))
+
+
+def test_impact_follows_decisions_and_modules(devops):
+    db = dk.build(devops)
+    assert ids(dk.impact(db, "REQ-002"), "decision") == ["ADR-001"]
+    assert ids(dk.impact(db, "ADR-001"), "requirement") == ["REQ-002", "REQ-004"]
+    assert ids(dk.impact(db, "REQ-001"), "method") == ["cluster.create", "network.create", "network.subnet", "pipeline.run"]
+    assert ids(dk.impact(db, "network"), "class") == ["cluster", "pipeline"]
+
+
+def test_devops_map_and_cards(devops):
+    db = dk.build(devops)
+    tree = dk.outline(dk.mind_map(db))
+    assert "Not connected" not in tree
+    assert "REQ-001 Provisioning\n      UC-001 Provision an environment" in tree
+    cards = {c.question: c.answer for c in dk.flashcards(db)}
+    assert cards["What was chosen in ADR-001 (Platform)?"] == "managed Kubernetes"
+    assert "Why was this chosen in ADR-001 (Platform): managed Kubernetes?" in cards
+
+
+def test_unedited_devops_templates_have_no_gaps(tmp_path):
+    root = tmp_path / "new"
+    shutil.copytree(TOOLS.parent / "templates" / "docs", root / "docs")
+    shutil.copytree(TOOLS.parent / "templates" / "devops" / "docs", root / "docs", dirs_exist_ok=True)
+    for name in ("user-stories.md", "use-cases.md", "data-design.md", "class-diagram.md"):
+        (root / "docs" / name).unlink()
+    assert gaps(root) == []
+
+
+def test_software_and_devops_documents_work_together(devops):
+    """One project with both: a story and use case beside the scenarios, a class beside the modules."""
+    docs = devops / "docs"
+    edit(devops, "docs/requirements.md", "| REQ-004 |", "| REQ-005 | Search | The system shall find books. | Functional | Must | Client | Found by title | Approved |\n| REQ-004 |")
+    (docs / "user-stories.md").write_text("# User stories\n\n## US-001: Search\n\n- **Covers:** REQ-005\n")
+    (docs / "use-cases.md").write_text("# Use cases\n\n## UC-002: Search books\n\n- **Covers:** US-001, REQ-005\n")
+    (docs / "sequence" / "UC-002.md").write_text(
+        "# UC-002\n\n```mermaid\nsequenceDiagram\n  actor User\n  participant Router\n  User->>Router: search(title: str)\n```\n")
+    (docs / "class-diagram.md").write_text(
+        "# Class diagram\n\n| Class | Kind | Source | Justification (developer) |\n| --- | --- | --- | --- |\n| Router | Class | UC-002 participant Router | not needed |\n\n"
+        "| Method | Raises | From |\n| --- | --- | --- |\n| Router.search(title: str) | none | UC-002 step 1 |\n")
+    text = (docs / "traceability.md").read_text()
+    (docs / "traceability.md").write_text(text + "\n| REQ | US | UC | Methods | Tests | Commits |\n| --- | --- | --- | --- | --- | --- |\n| REQ-005 | US-001 | UC-002 | Router.search | test_search__normal | |\n")
+    db = dk.build(devops)
+    found = [m for m, _where in dk.find_gaps(db)]
+    # only what is really open: the application has no implementation yet, and the tests now linked to methods show the untested ones
+    assert "Router.search is not filled in by any commit" in found
+    assert not [g for g in found if "covered" in g or "answered" in g or "trace" in g or "REQ-" in g]
+    assert "Not connected" not in dk.outline(dk.mind_map(db))
+    edit(devops, "docs/scenarios.md", "## UC-001:", "## UC-002:")
+    assert any("UC-002 is already defined" in g for g in gaps(devops))
