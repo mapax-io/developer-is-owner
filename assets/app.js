@@ -76,6 +76,7 @@ function resolveLink(href, basePath) {
   const dir = basePath.includes("/") ? basePath.slice(0, basePath.lastIndexOf("/") + 1) : "";
   const path = new URL(href, "https://x/" + dir).pathname.slice(1);
   if (path === "README.md") return "#/"; // Vercel never serves the root README.md, so the home page stands in for it
+  if (path === "CONNECTOR.md") return "#/claude";
   if (path === "spec/steps.md") return "#/steps";
   if (path === "spec/devops-steps.md") return "#/steps/devops";
   if (path.endsWith(".md")) return "#/doc/" + path;
@@ -128,7 +129,7 @@ async function showMarkdown(path, { before = "" } = {}) {
   const html = window.DOMPurify.sanitize(window.marked.parse(md));
   content.innerHTML = before + html;
   content.querySelectorAll("a[href]").forEach((a) => a.setAttribute("href", resolveLink(a.getAttribute("href"), path)));
-  if (!["SDLC.md", "STANDARDS.md"].includes(path) && !path.startsWith("profiles/")) {
+  if (!["SDLC.md", "STANDARDS.md", "CONNECTOR.md"].includes(path) && !path.startsWith("profiles/")) {
     const note = document.createElement("p");
     note.className = "muted";
     note.innerHTML = `Source: <a href="${REPO}/blob/main/${escapeHtml(path)}">${escapeHtml(path)}</a>`;
@@ -195,7 +196,7 @@ async function showPrompt(kind) {
   const update = () => {
     const values = readForm(form);
     localStorage.setItem(store, JSON.stringify(values));
-    out.textContent = PROMPT_BUILDERS[kind](...templates, { ...values, profiles: values.profile, rules: values.rules.split("\n") });
+    out.textContent = PROMPT_BUILDERS[kind](...templates, { ...values, profiles: values.profile, features: values.features.split("\n"), rules: values.rules.split("\n") });
   };
   form.addEventListener("input", update);
   form.addEventListener("submit", (e) => e.preventDefault());
@@ -218,6 +219,7 @@ async function showPrompt(kind) {
 }
 
 const HOME_CARDS = `<div class="cards">
+  <a class="card" href="#/claude"><strong>Create a prompt with Claude</strong><span>Add the connector, and Claude asks about your project and builds its prompt</span></a>
   <a class="card" href="#/handbook"><strong>Read the handbook</strong><span>Principles, gates, phases, update and change request methods, security controls</span></a>
   <a class="card" href="#/prompt"><strong>Build a prompt</strong><span>Instructions for your AI assistant, for a software or data / ML project</span></a>
   <a class="card" href="#/prompt/devops"><strong>Build a DevOps prompt</strong><span>Discovery, platform, security, monitoring and reports, then implementation</span></a>
@@ -258,7 +260,7 @@ async function showHome() {
     ${HOME_CARDS}
     <h2>Adopt it in a project</h2>
     <ol>
-      <li>Build your project's prompt in the <a href="#/prompt">Prompt builder</a> and paste it into your AI assistant's instructions, or save it as <code>CLAUDE.md</code>.</li>
+      <li>Build your project's prompt <a href="#/claude">with Claude</a> or in the <a href="#/prompt">Prompt builder</a>, and paste it into your AI assistant's instructions, or save it as <code>CLAUDE.md</code>.</li>
       <li>Copy the <a href="#/templates">templates</a> into your project: <code>templates/docs/</code> becomes <code>docs/</code>, and for a DevOps project <code>templates/devops/docs/</code> goes over it. Copy <code>tools/dio_check.py</code>, <code>tools/dio_knowledge.py</code> and <code>tools/dio_view.html</code> into <code>tools/</code>.</li>
       <li>Make the first commit <code>#1 [DESIGN] Adopt Developer is Owner</code> with history entry <code>U-001</code>.</li>
       <li>Start Phase 1 of the <a href="#/handbook">handbook</a>: requirements.</li>
@@ -278,6 +280,7 @@ async function route() {
     else if (section === "standards") await showMarkdown("STANDARDS.md");
     else if (section === "steps") await showMarkdown(rest[0] === "devops" ? "spec/devops-steps.md" : "spec/steps.md");
     else if (section === "templates") showTemplates();
+    else if (section === "claude") await showMarkdown("CONNECTOR.md");
     else if (section === "explore") {
       const data = JSON.parse(await fetchText("spec/knowledge.json"));
       toc.replaceChildren();

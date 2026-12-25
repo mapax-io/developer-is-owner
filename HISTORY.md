@@ -2,6 +2,21 @@
 
 This repo follows its own rules: every commit is `#<N> [IDs] summary` and adds one entry here, newest first.
 
+## U-014 · 2026-12-25 · Commit #14
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)
+
+**Why:** The developer asked for an MCP server that can be added to Claude, so that Claude asks basic questions about a project and creates a prompt specific to it, instead of the person filling in the website's form.
+
+**Changed**
+- Connector: new MCP server at /mcp (connector/server.mjs, served by the Vercel function api/mcp.mjs), with two tools, get_project_questions and create_project_prompt, and a menu entry, new_project. It needs no sign-in, saves nothing and logs no answers. It supports the 2025 and 2026-07-28 protocol versions through the official MCP SDK.
+- Spec: new questions.json, the one list of questions. The website form has the same ones, and a test compares them.
+- Prompt: assets/prompt.js can add what the project is for, who uses it and what it must do, marked as an outline that is not approved. Without them the prompts are the same as before, apart from the update number. The developer's own text is now inserted literally: "$&" in a name or stack was expanded, and "phase 2" in the combined prompt's answers was renamed "phase S2".
+- Site: new page Use with Claude, made from CONNECTOR.md, linked from the menu, the home page and the prompt builder, and searchable. The prompt builder has the three new fields, all optional.
+- Packages: the repo now has a package.json and lock file, for the connector only: @modelcontextprotocol/server 2.6.0 and zod 4.6.7, pinned. The website still needs no build. CI installs them, audits them and runs the connector's tests.
+- Release: part of v1.2.0. README.md, llms.txt and RELEASES.md match. Handbook rules, standards and profiles checked, no change needed.
+- Tests: added 2 website tests and 10 connector tests, which call the function over HTTP with the official MCP client. 159 Python tests and 36 website and connector tests pass. The new page, the home page and the form were checked in headless Chromium at desktop and phone width.
+
 ## U-013 · 2026-12-25 · Commit #13
 
 **Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)

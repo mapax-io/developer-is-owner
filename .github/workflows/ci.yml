@@ -37,8 +37,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Website tests
-        run: node --test assets/tests/*.test.mjs
+      - run: npm ci --ignore-scripts
+      - name: No known high or critical holes in the connector's packages
+        run: npm audit --omit=dev --audit-level=high
+      - name: Website and connector tests
+        run: npm test
       - name: DIO checks on this repo
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then

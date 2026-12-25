@@ -1,0 +1,20 @@
+{
+  "name": "developer-is-owner",
+  "private": true,
+  "description": "The DIO website's Claude connector. The website itself needs no build and no packages.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "test": "node --test assets/tests/*.test.mjs connector/tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0"
+  }
+}

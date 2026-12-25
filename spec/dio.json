@@ -3,7 +3,7 @@
   "short_name": "DIO",
   "spec_version": 1,
   "version": "v1.2.0",
-  "update": "U-013 · 2026-12-25",
+  "update": "U-014 · 2026-12-25",
   "summary": "A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.",
   "how_to_use": [
     "Read this file before doing any work on a project that follows DIO. A DevOps or infrastructure project follows spec/devops.json and spec/devops-steps.md instead; a project with both follows both, joined as spec/devops-steps.md says.",

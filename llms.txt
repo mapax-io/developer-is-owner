@@ -20,6 +20,7 @@ The version is in the `version` and `update` fields of spec/dio.json. The links 
 - [templates/project-instructions.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/templates/project-instructions.md): the project prompt to give an AI assistant
 - [templates/project-instructions-devops.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/templates/project-instructions-devops.md): the prompt for a DevOps project
 - [templates/project-instructions-combined.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/templates/project-instructions-combined.md): how the two prompts join for a project with software and infrastructure
+- [CONNECTOR.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/CONNECTOR.md): the MCP server at https://dio.mapax.io/mcp, which gives an assistant the questions to ask about a project and builds its prompt
 - [RELEASES.md](https://raw.githubusercontent.com/mapax-io/developer-is-owner/main/RELEASES.md): what each version contains and when the version number goes up
 
 ## Optional

@@ -11,7 +11,7 @@ All work follows the Developer is Owner (DIO) steps for DevOps. The developer ow
 
 ## Project
 - Type: DevOps / infrastructure
-- DIO version: v1.2.0 (U-013). Follow this version; moving to another is the developer's decision.
+- DIO version: v1.2.0 (U-014). Follow this version; moving to another is the developer's decision.
 - Platform: <not decided: compare the options in phase 4>
 - Hosting: <not decided: compare the options in phase 4>
 - Environments: <not decided: propose them in phase 4>

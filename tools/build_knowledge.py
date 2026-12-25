@@ -26,6 +26,7 @@ OUT = Path("spec/knowledge.json")
 ROUTES = {
     "SDLC.md": "#/handbook",
     "STANDARDS.md": "#/standards",
+    "CONNECTOR.md": "#/claude",
     "spec/steps.md": "#/steps",
     "spec/devops-steps.md": "#/steps/devops",
     "profiles/devops.md": "#/profiles/devops",
@@ -39,7 +40,7 @@ def route(path: str) -> str:
 
 def pages(root: Path) -> list[str]:
     folders = [p.relative_to(root).as_posix() for f in ("profiles", "templates") for p in sorted((root / f).rglob("*.md"))]
-    return ["SDLC.md", "STANDARDS.md", "spec/steps.md", "spec/devops-steps.md", "RELEASES.md", *folders]
+    return ["SDLC.md", "STANDARDS.md", "spec/steps.md", "spec/devops-steps.md", "CONNECTOR.md", "RELEASES.md", *folders]
 
 
 def search_sections(root: Path) -> list[dict]:

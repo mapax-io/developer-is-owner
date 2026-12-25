@@ -25,11 +25,13 @@ The question is always: what does this mean for a project that already follows D
 
 ## v1.2.0 · 2026-12-25
 
-**Updates:** U-013.
+**Updates:** U-013 to U-014.
 
 - DevOps projects have ten steps of their own: discovery, requirements, scenarios, solution architecture, security, monitoring and reporting, detailed design, failing checks, implementation, and production.
 - They also have their own prompt, their own page in the prompt builder, their own document templates and playbook, and checks in the project knowledge tool.
 - A project with both software and infrastructure can use a combined prompt, with shared gates and numbering.
+- A connector for Claude, at `https://dio.mapax.io/mcp`: Claude asks a few basic questions and builds the project's prompt. [CONNECTOR.md](CONNECTOR.md) says how to add it.
+- The prompt can say what the project is for, who uses it and what it must do. The prompt builder has these fields too, all optional.
 - The CI template no longer uses a hijacked version of the Trivy scanner. A project that copied the template should copy that step again, and replace its CI secrets if its CI ran on 19 or 20 March 2026.
 
 A project that follows v1.1.0 can move to v1.2.0 without changing anything. A DevOps project that already follows the earlier phases can finish on them, or move to the new steps through a change request.

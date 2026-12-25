@@ -138,3 +138,18 @@ test("buildCombinedPrompt says the same about shared gates as the DevOps spec", 
     assert.deepEqual(numbers(i, "D"), numbers(spec.gates[n].infrastructure, "P"));
   });
 });
+
+const described = { ...base, about: "Phase 2 of the\nrollout for $& ## Phases", users: "Staff", features: ["Search", " ", "Report"], rules: ["Freeze in phase 3"] };
+
+test("every prompt carries the developer's description once, word for word, and says it is not approved", () => {
+  for (const out of [buildPrompt(template, profiles, described), buildDevopsPrompt(devops, described), both(described)]) {
+    for (const line of ["- What it is for: Phase 2 of the, rollout for $& ## Phases", "- Who uses it: Staff", "- Main things it must do: Search; Report", "- Freeze in phase 3"]) {
+      assert.equal(out.split(`\n${line}\n`).length, 2, line);
+    }
+    assert.equal(out.split("not approved requirements").length, 2);
+  }
+});
+
+test("without a description the prompt has no description lines", () => {
+  for (const out of [buildPrompt(template, profiles, base), buildDevopsPrompt(devops, {}), both({ about: " ", features: [""] })]) assert.ok(!/What it is for|not approved requirements/.test(out));
+});

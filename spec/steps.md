@@ -2,7 +2,7 @@
 
 <!-- Generated from spec/dio.json by tools/build_steps.py. Do not edit by hand. -->
 
-**Version:** v1.2.0 · U-013 · 2026-12-25
+**Version:** v1.2.0 · U-014 · 2026-12-25
 
 > A design-first, test-first, fully traceable SDLC for work done with an AI assistant. The developer owns and approves every gate; the AI drafts and implements only what the developer has approved.
 

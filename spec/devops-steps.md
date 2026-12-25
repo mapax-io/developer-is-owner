@@ -2,7 +2,7 @@
 
 <!-- Generated from spec/devops.json by tools/build_steps.py. Do not edit by hand. -->
 
-**Version:** v1.2.0 · U-013 · 2026-12-25
+**Version:** v1.2.0 · U-014 · 2026-12-25
 
 > The ten DIO steps for infrastructure, platform and operations projects: discovery, requirements, scenarios, architecture, security, monitoring, design, failing checks, implementation, production. The developer owns and approves every gate; the AI drafts and builds only what the developer has approved.
 

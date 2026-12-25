@@ -20,6 +20,7 @@
       <a href="#/standards" data-nav="standards">Standards</a>
       <a href="#/templates" data-nav="templates">Templates</a>
       <a href="#/explore" data-nav="explore">Explore</a>
+      <a href="#/claude" data-nav="claude">Use with Claude</a>
       <a href="#/prompt" data-nav="prompt" class="cta">Prompt builder</a>
       <a href="https://github.com/mapax-io/developer-is-owner" rel="noopener">GitHub</a>
     </nav>
@@ -41,9 +42,19 @@
     <p class="lead" data-kinds="software">Fill in your project and copy the result into your AI assistant's instructions: a Claude project's instructions, a <code>CLAUDE.md</code> or <code>AGENTS.md</code> at the repo root, or your editor's rules.</p>
     <p class="lead" data-kinds="devops">DevOps projects have <a href="#/profiles/devops">their own ten steps</a>, from discovery to production. Fill in what you already know and leave the rest: the assistant compares the options with you in step 4.</p>
     <p class="lead" data-kinds="both">For an application and the infrastructure it runs on. The software and DevOps prompts become one, with <a href="#/profiles/devops::software-and-infrastructure-in-one-project">shared documents, numbering and gates</a>. Leave empty what is not decided yet.</p>
+    <p class="muted">Prefer to be asked? <a href="#/claude">Add the connector to Claude</a>, and it asks you these questions and builds the prompt.</p>
     <form id="prompt-form" class="form">
       <label>Project name
         <input name="name" placeholder="Name of your project" required>
+      </label>
+      <label><span>What is it for? <span class="muted">(optional, one or two sentences)</span></span>
+        <textarea name="about" rows="2" placeholder="Staff search the company's documents and get answers with their sources"></textarea>
+      </label>
+      <label><span>Who will use it? <span class="muted">(optional)</span></span>
+        <input name="users" placeholder="Support staff, and managers who read the reports">
+      </label>
+      <label><span>Main things it must do <span class="muted">(optional, one per line)</span></span>
+        <textarea name="features" rows="3" placeholder="Search documents by meaning"></textarea>
       </label>
       <fieldset data-kinds="software both">
         <legend>Application type (pick one or both)</legend>
