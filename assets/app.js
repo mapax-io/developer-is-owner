@@ -34,14 +34,14 @@ const TEMPLATES = [
 ];
 
 const DEVOPS_TEMPLATES = [
-  ["templates/devops/docs/discovery.md", "discovery.md", "What exists today, and what limits us"],
+  ["templates/devops/docs/discovery.md", "discovery.md", "What exists today, drawn and listed, and what limits us"],
   ["templates/devops/docs/scenarios.md", "scenarios.md", "UC-xxx: deploy, roll back, restore and the rest"],
   ["templates/devops/docs/decisions.md", "decisions.md", "ADR-xxx: options compared, chosen by the developer"],
-  ["templates/devops/docs/architecture.md", "architecture.md", "Environments, network, state and secrets"],
-  ["templates/devops/docs/security/measures.md", "Security measures", "Each measure with the check that proves it"],
-  ["templates/devops/docs/monitoring.md", "monitoring.md", "Targets, alerts, dashboards and reports"],
-  ["templates/devops/docs/sequence/UC-000-scenario-template.md", "Sequence diagram", "One per scenario"],
-  ["templates/devops/docs/module-design.md", "module-design.md", "Modules, dependencies, operations and resources"],
+  ["templates/devops/docs/architecture.md", "architecture.md", "Diagrams of cloud, platform, data and failover; environments, network, secrets"],
+  ["templates/devops/docs/security/measures.md", "Security measures", "Access and trust boundaries, and each measure with its check"],
+  ["templates/devops/docs/monitoring.md", "monitoring.md", "From signal to reader: targets, alerts, dashboards, reports"],
+  ["templates/devops/docs/sequence/UC-000-scenario-template.md", "Sequence diagram", "Only for scenarios with a strict order, such as failover"],
+  ["templates/devops/docs/module-design.md", "module-design.md", "Release pipeline, modules, dependencies and resources"],
   ["templates/devops/docs/runbooks.md", "runbooks.md", "Runbooks, routine changes and the operation log"],
   ["templates/devops/docs/traceability.md", "traceability.md", "REQ to commit matrix"],
 ];
@@ -150,7 +150,7 @@ function showTemplates() {
     <p class="lead">Copy <code>templates/docs/</code> into your project as <code>docs/</code>, and <code>templates/.github/</code> into <code>.github/</code>. Or <a href="${REPO}/archive/refs/heads/main.zip">download the repo</a>.</p>
     <div class="cards">${cards(TEMPLATES)}</div>
     <h2>DevOps projects</h2>
-    <p>Copy <code>templates/devops/docs/</code> over <code>docs/</code> too, and delete <code>user-stories.md</code>, <code>use-cases.md</code>, <code>data-design.md</code> and <code>class-diagram.md</code>. A project with both software and infrastructure keeps them. See the <a href="#/profiles/devops">DevOps profile</a>.</p>
+    <p>Copy <code>templates/devops/docs/</code> over <code>docs/</code> too, and delete <code>user-stories.md</code>, <code>use-cases.md</code>, <code>data-design.md</code>, <code>class-diagram.md</code> and <code>sequence/UC-000-template.md</code>. A project with both software and infrastructure keeps them. See the <a href="#/profiles/devops">DevOps profile</a>.</p>
     <div class="cards">${cards(DEVOPS_TEMPLATES)}</div>`;
 }
 

@@ -2,7 +2,7 @@
 
 <!-- Generated from spec/devops.json by tools/build_steps.py. Do not edit by hand. -->
 
-**Version:** v1.2.0 · U-014 · 2026-12-25
+**Version:** v1.3.0 · U-015 · 2026-12-26
 
 > The ten DIO steps for infrastructure, platform and operations projects: discovery, requirements, scenarios, architecture, security, monitoring, design, failing checks, implementation, production. The developer owns and approves every gate; the AI drafts and builds only what the developer has approved.
 
@@ -25,7 +25,7 @@ The same content is in [devops.json](devops.json) for tools. What that file does
 Always:
 
 - Work design-first and check-first in the phase order; never skip a phase.
-- Give every artifact an ID and keep traceability both ways: REQ, Q, UC, ADR, sequence step, resource, check, commit, history entry.
+- Give every artifact an ID and keep traceability both ways: REQ, Q, UC, ADR, resource, check, commit, history entry.
 - Keep docs/ in step with the infrastructure in every commit.
 - Turn every ambiguity into a query (Q-xxx); never assume.
 - Compare real options for every costly choice and let the developer choose.
@@ -42,7 +42,7 @@ Never:
 - Change a check to make it pass.
 - Edit an approved document without an approved change request.
 - Reuse or renumber a commit number, update number or artifact ID.
-- Put secrets in the repository, a plan, a log or a prompt, or production data in checks.
+- Put secrets in the repository, a diagram, a plan, a log or a prompt, or production data in checks.
 - Call the work certified; say it is aligned with the standards and has an evidence pack.
 
 ## Roles
@@ -61,7 +61,7 @@ Never:
 | Query | `Q-001` | `docs/queries.md` |
 | Operational scenario | `UC-001` | `docs/scenarios.md` |
 | Decision | `ADR-001` | `docs/decisions.md` |
-| Sequence diagram | `UC-001.md` | `docs/sequence/` |
+| Sequence diagram, only when the order is strict | `UC-001.md` | `docs/sequence/` |
 | Change request | `CR-001` | `docs/change-requests.md` |
 | Bug | `BUG-001` | `docs/bugs.md` |
 | Incident | `INC-001` | `docs/security/incidents.md` |
@@ -100,7 +100,7 @@ Never:
 3. Record who has access today, the team's skills, the budget, deadlines, fixed choices, and the laws and client rules that apply.
 4. Record today's problems and what they cost.
 5. Write facts only. Read existing systems with read-only access, change nothing, and copy no secret into a document. Turn every unclear point into a query.
-6. Do not propose a platform or tool yet.
+6. Draw the current system in docs/discovery.md: what runs where today and how the parts talk to each other, titled 'Current system (today, <date>)'. If nothing exists yet, mark the diagram not needed. Do not propose a platform or tool yet.
 
 **Produce:**
 
@@ -119,7 +119,7 @@ Never:
 **Exit criteria:**
 
 - Every workload has an owner, a criticality and its dependencies.
-- Limits, access and today's costs are recorded.
+- Limits, access and today's costs are recorded, and the current system is drawn.
 - Open queries are listed.
 
 ## P2 · Requirements
@@ -184,6 +184,7 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 2. Consider at least: provision an environment, deploy, roll back, scale, rotate a secret, give and remove access, patch and upgrade, restore a backup, lose a server or zone, handle an alert, produce a report, remove an environment. Leave out one only when no REQ needs it.
 3. Describe behaviour, not tools.
 4. For every error flow say how it is noticed and how it is recovered.
+5. Say whether the order of the steps is strict: yes, with the harm a wrong order causes, or no. Only strict ones get a sequence diagram in phase 7.
 
 **Produce:**
 
@@ -224,8 +225,8 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 2. For each, compare two or three real options against the REQs, with cost, risks, the team's skills and what is hard to undo. For the platform consider a local machine, Docker Compose on a server, managed containers or serverless, managed Kubernetes and self-hosted Kubernetes. Start from the simplest that meets the REQs and move up only for a stated reason.
 3. Look up each proposed tool: it is still maintained, its licence fits, and its current version is supported.
 4. Recommend one option and ask the developer to choose. Fill in 'Chosen by' and 'Reason' only from the developer's own words. A preference given before this step is still compared, then confirmed.
-5. Draw the chosen architecture. List the environments with purpose, difference from production, who may change them and monthly cost.
-6. List the network paths, the state and secrets with classification, access and backup, and what happens when each part fails.
+5. Draw the chosen architecture in docs/architecture.md, one diagram for each question: Cloud and network (where everything runs and how traffic reaches it), Platform (what runs where), Data and backups (where the data is and how it is copied), Failover and recovery (the trigger, who decides, the order of steps, the time limit, the way back, and how only one place accepts writes). A part the project does not have is marked 'Not needed' with a reason the developer agreed to, never left out silently.
+6. List the environments with purpose, difference from production, who may change them and monthly cost; then the network paths, the state and secrets with classification, access and backup, and what happens when each part fails. The tables and the diagrams use the same names.
 
 **Produce:**
 
@@ -244,12 +245,13 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 **Exit criteria:**
 
 - Every decision has real options, the developer's choice and the reason.
-- Every environment, network path, state store and secret is listed.
+- Every environment, network path, state store and secret is listed, and each architecture diagram is drawn or marked not needed with a reason.
 - The architecture meets the availability, recovery and cost REQs, or the shortfall is a risk the developer accepted.
 
 **Gate G3:** stop and ask the developer to approve. The developer checks:
 
 - You chose the platform, hosting, environments and tools yourself, and the reasons are recorded
+- You approved each architecture diagram, or the reason it is not needed
 - Cost and accepted downsides are clear
 
 Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
@@ -265,7 +267,7 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 
 **Do:**
 
-1. Write a STRIDE threat model for every scenario that touches access, secrets, sensitive data or the internet.
+1. Draw Access and trust boundaries in docs/security/measures.md: the zones, what may cross each boundary, and how people, pipelines and secrets reach each part. Then write a STRIDE threat model for every scenario that touches access, secrets, sensitive data or the internet, starting from the arrows that cross a boundary.
 2. Name the hardening guide of the chosen platform and use its current version.
 3. Write the measures: least-privilege access for people and pipelines, a secret store with rotation, network paths denied unless listed, encryption in transit and at rest, workload hardening, scanned and pinned images and dependencies, protected audit logs, backups kept apart from what they protect, and patching.
 4. Give every measure the threat or REQ it answers, the module that carries it, and the check that proves it.
@@ -288,7 +290,7 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 
 **Exit criteria:**
 
-- Every scenario that needs a threat model has one.
+- The access and trust boundaries are drawn, and every scenario that needs a threat model has one.
 - Every Security REQ has a measure, and every measure a check.
 
 ## P6 · Monitoring and reporting design
@@ -305,7 +307,7 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 2. List the metrics, logs, traces and audit logs, where each is kept, for how long and who may read it. Keep secrets and personal data out of logs.
 3. Define the alerts. Page a person only when a target is seriously at risk; make slower problems tickets. Give each an owner and a runbook name.
 4. Record the monitoring tools as a decision (ADR-xxx), compared and chosen as in phase 4. Decide how a failure of the monitoring itself is noticed.
-5. Design one dashboard per reader and question: operators, developers.
+5. Design one dashboard per reader and question: operators, developers. Draw Monitoring and alerts in docs/monitoring.md: signals, where they are kept, alerts, dashboards and who is told.
 6. Plan the reports with the people who read them, for example monthly availability, incidents, cost and open risks for management or the client, and access, change, restore and scan records for an auditor.
 
 **Produce:**
@@ -325,12 +327,12 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 **Exit criteria:**
 
 - Every availability or performance REQ has a target.
-- Every alert has an owner and a runbook name.
+- Every alert has an owner and a runbook name, and the way from signal to reader is drawn.
 - Every report has a reader who asked for it and a schedule.
 
 ## P7 · Detailed design
 
-**Goal:** Modules, and how each scenario runs through them, taken from the scenarios and the architecture.
+**Goal:** Modules, the release pipeline and the order of critical steps, taken from the scenarios and the architecture.
 
 **Read first:**
 
@@ -340,11 +342,11 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 
 **Do:**
 
-1. Draw docs/sequence/UC-xxx.md for each scenario in Mermaid sequenceDiagram: main flow first, an alt or opt block per alternate and error flow labelled with its flow ID. Draw a module this project builds as a participant; draw people, cloud APIs and other outside systems as an actor.
-2. Take the modules from the participants into docs/module-design.md. Add those the sequences do not show, from a decision, a security measure, monitoring or any other reason; for each, ask the developer for a short justification and never fill it in on your own.
-3. Take the dependencies from the values passed between modules, then draw the diagram.
+1. Draw a sequence diagram only for a scenario marked 'Strict order: yes': several parts must act in a fixed order and a wrong order causes harm, such as switching to a second site, restoring a database, replacing a secret or moving data. Use Mermaid sequenceDiagram in docs/sequence/UC-xxx.md: main flow first, an alt or opt block per alternate and error flow labelled with its flow ID. A module this project builds is a participant; people, cloud APIs and other outside systems are actors. For the other scenarios the numbered steps in docs/scenarios.md are enough.
+2. Take the modules into docs/module-design.md from the diagrams, decisions, scenarios, security measures and monitoring, and name the source of each. For a module with any other source, ask the developer for a short justification and never fill it in on your own.
+3. Take the dependencies from the values passed between modules, then draw Module dependencies and Release pipeline: from a change in the repository through build, scans, environments and approval to production, and the way back.
 4. Give each module its inputs, outputs and what differs per environment. No secret is a plain input or output.
-5. List each operation and resource as module.name with the sequence step or operation it comes from. Remove those with no source.
+5. List each operation and resource as module.name with the scenario step, sequence step, diagram or operation it comes from. Remove those with no source. Do not draw class or entity diagrams for infrastructure.
 6. Fill docs/traceability.md from REQ to resource.
 
 **Produce:**
@@ -362,16 +364,16 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 
 **Exit criteria:**
 
-- Every flow of every scenario has a branch in its sequence diagram.
-- Every module, dependency, operation and resource names its source.
+- Every scenario says whether its order is strict; each strict one has a sequence diagram with a branch for every flow.
+- Every module, dependency, operation and resource names its source, and the module dependencies and release pipeline are drawn.
 - Every security measure and alert has a module that carries it.
 - The traceability matrix has no blank cell up to Resources.
 
 **Gate G4:** stop and ask the developer to approve. The developer checks:
 
-- Security measures, monitoring, sequence diagrams and modules agree
+- Security measures, monitoring, modules and diagrams agree; each diagram is drawn or marked not needed with your reason
 - Every measure has a check and every alert an owner and runbook
-- Every module not from a sequence diagram has the developer's justification
+- Every module names its source, or has your justification
 - Design freeze: later changes need a change request
 
 Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
@@ -432,7 +434,7 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 **Read first:**
 
 - Approved checks
-- Sequence diagrams
+- Approved architecture and module design
 
 **Do:**
 
@@ -443,7 +445,7 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 5. Run the scenario's checks until they pass, then the full suite. Apply a second time and confirm that nothing changes.
 6. If a check seems wrong, stop and raise a bug or change request; never edit it to pass. If the design proves wrong, stop and raise a change request.
 7. Write the runbooks the scenario needs.
-8. Scan code, images, dependencies and secrets. Commit by the update method with the 'Fills:', 'Changes:' and 'Passes:' lines, and open one pull request per scenario with the plan in its description, secrets removed.
+8. Scan code, images, dependencies and secrets. When the change alters what a diagram shows, update that diagram in the same commit, and change its title from proposed to built once it is applied. Commit by the update method with the 'Fills:', 'Changes:' and 'Passes:' lines, and open one pull request per scenario with the plan in its description, secrets removed.
 
 **Produce:**
 
@@ -465,14 +467,14 @@ Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
 - The scenario's checks and the full suite pass, and applying again changes nothing.
 - The plan destroyed nothing the developer had not agreed to.
 - No open critical or high scan finding outside the risk register.
-- docs/, runbooks and traceability.md match the code.
+- docs/, its diagrams, runbooks and traceability.md match the code.
 
 **Gate G6:** stop and ask the developer to approve. The developer checks:
 
 - The scenario's checks and the full suite pass
 - The plan was agreed before it was applied
 - Scans clean or risks recorded
-- Docs and runbooks match the code
+- Docs, diagrams and runbooks match the code
 - Pull request reviewed
 
 Do not start the next phase until the approval is recorded in `docs/HISTORY.md`.
@@ -568,7 +570,7 @@ History heading: `## U-<n> · <YYYY-MM-DD> · Commit #<N>`
 
 1. Record CR-xxx in docs/change-requests.md with type, impact on every REQ, scenario, decision, module, measure, alert and check, and risk, including cost, downtime and how to go back. Start the impact from python tools/dio_knowledge.py impact <ID> and add what the links do not show.
 2. Wait for the developer to approve, reject or defer.
-3. If approved, walk down from the highest affected artifact: REQ, scenario, decision and architecture, security, monitoring, sequence, module design.
+3. If approved, walk down from the highest affected artifact: REQ, scenario, decision and architecture, security, monitoring, sequence where there is one, module design; with the diagrams each one contains.
 4. Change checks first and see them fail; get them approved.
 5. Update the infrastructure until all checks pass; commit with the scenario and CR IDs.
 
@@ -625,7 +627,7 @@ History heading: `## U-<n> · <YYYY-MM-DD> · Commit #<N>`
 
 - Ask for each gate once, when both parts are ready for it.
 - Requirements, queries, history, commit numbers and UC numbers are shared; a UC number is never in both use-cases.md and scenarios.md.
-- docs/class-diagram.md is for the application and docs/module-design.md for the infrastructure; docs/traceability.md has both tables.
+- docs/class-diagram.md is for the application and docs/module-design.md for the infrastructure; docs/traceability.md has both tables. Every use case has a sequence diagram; a scenario only when its order is strict. Draw a thing once and link to it from the other part.
 - One foundation for both in INFRA commits, then two DESIGN skeleton commits: the application's classes and the empty modules.
 - At G6 first build the scenarios that provision the lowest environment and deploy to it, then use cases and the remaining scenarios one at a time.
 - A change that touches both parts is one change request that lists both.

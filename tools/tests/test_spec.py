@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import build_steps  # noqa: E402
+import dio_knowledge  # noqa: E402
 
 
 def load():
@@ -59,6 +60,19 @@ def test_combined_gates_cover_every_phase_of_both_parts():
             for number in re.findall(r"P\d+", gate[part]):
                 phase = next(p for p in spec["phases"] if p["id"] == number)
                 assert phase["gate"] in (None, gate["gate"]) and phase["name"] in gate[part]
+
+
+def test_every_devops_diagram_is_named_in_spec_prompt_and_profile():
+    """The gap checker, the steps, the prompt and the profile ask for the same system diagrams."""
+    spec = build_steps.load("devops.json")
+    prompt = (ROOT / "templates" / "project-instructions-devops.md").read_text(encoding="utf-8")
+    profile = (ROOT / "profiles" / "devops.md").read_text(encoding="utf-8")
+    for file, names in dio_knowledge.DIAGRAMS.items():
+        phase = next(p for p in spec["phases"] if any(o["file"] == file for o in p["outputs"]))
+        for name in names:
+            assert name in " ".join(phase["steps"]), name
+            assert name in prompt, name
+            assert re.search(rf"\| {name} \|.*\| {phase['order']}, {file.removeprefix('docs/')} \|", profile), name
 
 
 def test_devops_prompt_has_no_software_words():

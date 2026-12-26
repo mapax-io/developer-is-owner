@@ -23,6 +23,17 @@ The question is always: what does this mean for a project that already follows D
 2. The developer reviews and merges the pull request to `main`. CI rejects a version that already has a tag.
 3. The developer tags `main`: `git fetch origin`, `git tag -a v1.0.0 origin/main -m "Developer is Owner v1.0.0"`, `git push origin v1.0.0`, with the new version in place of `v1.0.0`.
 
+## v1.3.0 · 2026-12-26
+
+**Updates:** U-015.
+
+- DevOps projects draw their system: current system, cloud and network, platform, data and backups, failover and recovery, access and trust boundaries, monitoring and alerts, release pipeline, and module dependencies. The templates have a starter for each. A diagram a project does not need is marked so, with a reason.
+- Every diagram's title says whether it shows today, a proposal or what is built.
+- Sequence diagrams are now only for scenarios in which a wrong order causes harm. A module may come from a diagram, a decision, a measure or monitoring without a separate justification.
+- `gaps` reports diagrams that are missing, still an example, or without a state.
+
+A project that follows v1.2.0 can move to v1.3.0 without changing anything, and keeps the sequence diagrams it has. The new diagram gaps appear only in documents that have the new `Diagram:` headings. To adopt them in a DevOps project, copy those headings from the templates.
+
 ## v1.2.0 · 2026-12-25
 
 **Updates:** U-013 to U-014.

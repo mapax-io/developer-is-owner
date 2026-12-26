@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -531,6 +532,14 @@ def test_devops_sample_has_no_gaps(devops):
     ("docs/monitoring.md", "| Cluster is down |", "| Other |", "alert Target at risk names the runbook Other, which is not in runbooks.md"),
     ("docs/monitoring.md", "99.5% per month", "", "target 'Availability' has no goal"),
     ("docs/security/measures.md", "REQ-003", "REQ-002", "REQ-003 is answered by no scenario, decision, measure or target"),
+    ("docs/architecture.md", "Platform (built, 2026-01-12)", "Platform", "diagram 'Platform' does not say in its title whether it shows today, proposed or built, with a date or version"),
+    ("docs/architecture.md", "title: Platform (built, 2026-01-12)", "title: Example, replace", "diagram 'Platform' is still the template's example; draw it or mark it not needed"),
+    ("docs/architecture.md", "**Not needed:** Dana agreed", "**Not needed:** <reason>", "diagram 'Data and backups' is neither drawn nor marked not needed"),
+    ("docs/architecture.md", "![Failover and recovery (proposed, 2026-01-10)]", "![Failover]", "diagram 'Failover and recovery' does not say in its title whether it shows today, proposed or built, with a date or version"),
+    ("docs/module-design.md", "## Diagram: Release pipeline", "## Pipeline", "diagram 'Release pipeline' is missing; draw it or mark it not needed"),
+    ("docs/scenarios.md", "**Strict order:** no", "**Strict order:** yes, or the data is lost", "UC-002 has a strict order but no sequence diagram"),
+    ("docs/module-design.md", "| UC-002 step 1 |", "| UC-001 step 1 |", "pipeline.rollback comes from no sequence step"),
+    ("docs/module-design.md", "| ADR-001 |", "| Other |", "cluster has no justification from the developer"),
     ("docs/module-design.md", "One place for names and tags", "", "naming has no justification from the developer"),
     ("docs/module-design.md", "| pipeline.run(env) | Start | UC-001 step 1 |\n", "", "UC-001 step 1 calls pipeline.run, which is not in the resource trace"),
     ("docs/module-design.md", "network.subnet |", "subnet |", "'subnet' is not a resource such as network.subnet"),
@@ -538,6 +547,31 @@ def test_devops_sample_has_no_gaps(devops):
 def test_devops_gaps(devops, file, old, new, gap):
     edit(devops, file, old, new)
     assert gap in gaps(devops)
+
+
+def test_devops_documents_without_diagram_headings_have_no_new_gaps(devops):
+    """A project that follows v1.2.0 keeps its documents as they are."""
+    for file in dk.DIAGRAMS:
+        if (devops / file).exists():
+            path = devops / file
+            path.write_text(re.sub(r"^## Diagram: ", "## ", path.read_text(), flags=re.MULTILINE))
+    assert gaps(devops) == []
+
+
+@pytest.mark.parametrize("file", dk.DIAGRAMS)
+def test_devops_templates_have_a_starter_for_every_diagram(file):
+    text = (TOOLS.parent / "templates" / "devops" / file).read_text(encoding="utf-8")
+    assert sorted(re.findall(r"^## Diagram: (.+)$", text, re.MULTILINE)) == sorted(dk.DIAGRAMS[file])
+    assert text.count("title: Example") == text.count("**Not needed:** <") == len(dk.DIAGRAMS[file])
+
+
+def test_started_architecture_asks_for_every_diagram(tmp_path):
+    (tmp_path / "docs").mkdir()
+    text = (TOOLS.parent / "templates/devops/docs/architecture.md").read_text(encoding="utf-8")
+    (tmp_path / "docs/architecture.md").write_text(text)
+    assert gaps(tmp_path) == []
+    (tmp_path / "docs/architecture.md").write_text(text.replace("## Environments", "## Environments\n\n| Environment | Purpose |\n| --- | --- |\n| production | Client use |\n"))
+    assert len([g for g in gaps(tmp_path) if "still the template's example" in g]) == 4
 
 
 def test_runbook_is_not_missing_before_any_is_written(devops):
@@ -557,6 +591,7 @@ def test_impact_follows_decisions_and_modules(devops):
     assert ids(dk.impact(db, "ADR-001"), "requirement") == ["REQ-002", "REQ-004"]
     assert ids(dk.impact(db, "REQ-001"), "method") == ["cluster.create", "network.create", "network.subnet", "pipeline.run"]
     assert ids(dk.impact(db, "network"), "class") == ["cluster", "pipeline"]
+    assert ids(dk.impact(db, "pipeline.rollback"), "use case") == ["UC-002"]  # no sequence diagram
 
 
 def test_devops_map_and_cards(devops):

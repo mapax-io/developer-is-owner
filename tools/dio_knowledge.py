@@ -54,6 +54,19 @@ FLOW_RE = re.compile(r"^- ([AE]\d+)\b\s*(?:\([^)]*\))?\s*:\s*(.+)$")
 NUMBERED_RE = re.compile(r"^\d+\. ")
 TEST_RE = re.compile(r"^test_(.+?)__")
 
+# The system diagrams of a DevOps project, under '## Diagram: <name>' in these documents
+DIAGRAMS = {
+    "docs/discovery.md": ["Current system"],
+    "docs/architecture.md": ["Cloud and network", "Platform", "Data and backups", "Failover and recovery"],
+    "docs/security/measures.md": ["Access and trust boundaries"],
+    "docs/monitoring.md": ["Monitoring and alerts"],
+    "docs/module-design.md": ["Module dependencies", "Release pipeline"],
+}
+DIAGRAM_TITLE_RE = re.compile(r"^\s*title:\s*(.+?)\s*$|^!\[(.*?)\]\(")
+DIAGRAM_STATE_RE = re.compile(r"\((?:today|proposed|built), [^)]*\d[^)]*\)")
+# Where a DevOps module may come from without the developer having to justify it
+MODULE_SOURCE_RE = re.compile(r"\b(?:UC|ADR)-\d{3,}|\b(?:diagram|measure|monitoring|alert)", re.IGNORECASE)
+
 KINDS = {"REQ": "requirement", "US": "story", "UC": "use case", "Q": "query", "ADR": "decision", "CR": "change request", "BUG": "bug", "INC": "incident"}
 KIND_ORDER = ("requirement", "story", "use case", "decision", "sketchnote", "entity", "class", "method", "test", "change request", "bug", "incident", "commit")
 CLASS_LINKS = ("uses", "depends on", "realizes", "creates", "inherits")
@@ -348,6 +361,8 @@ class Builder:
                 if field[1] in fields:
                     for target in ID_RE.findall(field[2]):
                         self.link(id_, fields[field[1]], target, number)
+                elif field[1] == "Strict order" and self.file == "docs/scenarios.md" and field[2].lower().startswith("yes"):
+                    self.link(id_, "needs", "a sequence diagram", number)
                 elif field[1] == "Data touched":
                     for entity in names(field[2]):
                         if not is_placeholder(entity):
@@ -432,6 +447,31 @@ class Builder:
             if not is_placeholder(runbook) and runbook != "-":
                 self.link(f"alert {row.cells['Alert']}", "has runbook", runbook, row.line)
 
+    def diagrams(self, text: str) -> None:
+        """System diagrams of a document that has been started: a table row or a diagram that is no longer the template's."""
+        drawn = {h[len("## Diagram:"):].strip(): (line, lines) for line, h, lines in sections(text) if h.startswith("## Diagram:")}
+        if not drawn or "UC-000" in text:
+            return  # a document without these headings, or an unedited template
+        problems, started = [], bool(re.search(r"^\|(?: *:?-+:? *\|)+ *\n\|", text, re.MULTILINE))
+        for name, (line, lines) in drawn.items():
+            fields = [m for text_ in lines if (m := FIELD_RE.match(text_))]
+            if any(m[1] == "Not needed" and not is_placeholder(m[2]) for m in fields):
+                started = True
+                continue
+            titles = [(m[1] or m[2]).strip("\"'") for text_ in lines if (m := DIAGRAM_TITLE_RE.match(text_))]
+            if any(title.startswith("Example") for title in titles):
+                problems.append((f"diagram {name!r} is still the template's example; draw it or mark it not needed", line))
+                continue
+            started = True
+            if not titles and not any(text_.lstrip().startswith("```") for text_ in lines):
+                problems.append((f"diagram {name!r} is neither drawn nor marked not needed", line))
+            elif not titles or not all(DIAGRAM_STATE_RE.search(title) for title in titles):
+                problems.append((f"diagram {name!r} does not say in its title whether it shows today, proposed or built, with a date or version", line))
+        problems += [(f"diagram {name!r} is missing; draw it or mark it not needed", 1) for name in DIAGRAMS[self.file] if name not in drawn]
+        if started:
+            for message, line in problems:
+                self.problem(message, line)
+
     def runbooks(self, text: str) -> None:
         for line, heading, _lines in sections(text):
             if heading.startswith("### ") and not is_placeholder(heading[4:]):
@@ -447,7 +487,7 @@ class Builder:
             source, why = row.cells.get("Source", ""), row.cells.get("Justification (developer)", "")
             for name in names(row.cells[class_]):
                 self.item(name, "class", row.cells.get("Kind", ""), row.line)
-                if source.startswith("UC-"):
+                if MODULE_SOURCE_RE.search(source) if devops else source.startswith("UC-"):
                     continue
                 if is_placeholder(why) or why.lower() in ("not needed", "-", "none"):
                     self.problem(f"{name} has no justification from the developer", row.line)
@@ -466,8 +506,12 @@ class Builder:
             self.item(method, "method", row.cells[method_], row.line)
             self.link(method.rpartition(".")[0], "has method", method, row.line)
             self.card("method", method, f"What can {method} raise?", row.cells.get("Raises", ""), row.line)
-            if row.cells.get("From", "").startswith("UC-"):
+            from_step = row.cells.get("From", "")
+            if from_step.startswith("UC-"):
                 self.link(method, "comes from", "a sequence step", row.line)
+                if devops:  # a scenario may have no sequence diagram, so the table itself connects the two
+                    for use_case in ID_RE.findall(from_step):
+                        self.link(use_case, "delivers", method, row.line)
 
     def traceability(self, text: str) -> None:
         for row in self.rows(text, "REQ"):
@@ -561,6 +605,8 @@ class Builder:
             for line, heading, lines in sections(text):
                 title = HEADING_RE.match(heading)
                 self.db.execute("INSERT INTO section VALUES (?, ?, ?, ?)", (title[1] if title else path, "\n".join(lines), path, line))
+            if path in DIAGRAMS:
+                self.diagrams(text)
             match = re.fullmatch(r"docs/sequence/(UC-\d{3,})\.md", path)
             if match and match[1] != "UC-000":
                 self.sequence(text, match[1])
@@ -753,15 +799,21 @@ def find_gaps(db: sqlite3.Connection) -> list[tuple[str, str]]:
         add("""SELECT src, dst, file, line FROM link WHERE rel = 'touches' AND dst NOT IN (SELECT id FROM item WHERE kind = 'entity')""",
             "{0} touches {1}, which is not in data-design.md")
     if begun("SELECT 1 FROM link WHERE rel = 'has step'"):
-        add("SELECT id, file, line FROM item WHERE kind = 'use case' AND id NOT IN (SELECT src FROM link WHERE rel = 'has step')",
-            "{0} has no sequence diagram")
+        add("""SELECT id, file, line FROM item WHERE kind = 'use case' AND file <> 'docs/scenarios.md'
+               AND id NOT IN (SELECT src FROM link WHERE rel = 'has step')""", "{0} has no sequence diagram")
+    if begun("SELECT 1 FROM item WHERE file = 'docs/module-design.md'"):
+        add("""SELECT src, file, line FROM link WHERE dst = 'a sequence diagram'
+               AND src NOT IN (SELECT src FROM link WHERE rel = 'has step')""", "{0} has a strict order but no sequence diagram")
     if begun("SELECT 1 FROM item WHERE kind = 'method'"):
         unknown = "SELECT src, dst, file, line FROM link WHERE rel {} AND dst NOT IN (SELECT id FROM item WHERE kind = 'method')"
         add(unknown.format("= 'calls'"), "{0} calls {1}, which is not in the method trace")
         add(unknown.format("= 'delivers'"), "traceability.md gives {0} {1}, which is not in the method trace")
         add(unknown.format("IN ('fills', 'changes')"), "{0} names {1}, which is not in the method trace")
-        add("""SELECT src, file, line FROM link WHERE rel = 'comes from'
-               AND src NOT IN (SELECT dst FROM link WHERE rel = 'calls')""", "{0} comes from no sequence step")
+        add("""SELECT src, file, line FROM link l WHERE rel = 'comes from'
+               AND src NOT IN (SELECT dst FROM link WHERE rel = 'calls')
+               AND (file <> 'docs/module-design.md' OR EXISTS (  -- a scenario without a sequence diagram has steps in words only
+                   SELECT 1 FROM link d JOIN link s ON s.src = d.src AND s.rel = 'has step' WHERE d.rel = 'delivers' AND d.dst = l.src AND d.file = l.file))""",
+            "{0} comes from no sequence step")
         add("""SELECT src, dst, file, line FROM link WHERE rel = 'has method'
                AND src NOT IN (SELECT id FROM item WHERE kind = 'class')""", "{0}, which has {1}, is not in the extracted classes")
     if begun("SELECT 1 FROM link WHERE rel = 'tests'"):

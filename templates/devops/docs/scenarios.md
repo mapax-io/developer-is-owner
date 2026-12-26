@@ -15,6 +15,7 @@ flowchart LR
 - **Before it starts:**
 - **Trigger:**
 - **Must finish within:**
+- **Strict order:** <no, or yes and what a wrong order would break; yes needs a sequence diagram>
 
 **Main flow**
 1. ...

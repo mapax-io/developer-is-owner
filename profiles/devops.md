@@ -14,7 +14,7 @@ A DevOps project does not follow the software phases. It has its own ten steps, 
 | 4. Solution architecture | Which platform, hosting and environments? | decisions.md, architecture.md | G3 |
 | 5. Security design | What can go wrong, and what stops it? | security/measures.md | |
 | 6. Monitoring and reporting design | How do we know it works, and who sees what? | monitoring.md | |
-| 7. Detailed design | Which modules, and how does each scenario run? | sequence/, module-design.md | G4, design freeze |
+| 7. Detailed design | Which modules, and how does a change reach production? | module-design.md, sequence/ when the order is strict | G4, design freeze |
 | 8. Foundation and failing checks | Is everything ready to build against? | | G5 |
 | 9. Implement by scenario | Does this scenario work? | runbooks.md | G6, each scenario |
 | 10. Readiness and production | Is it safe to go live? | releases.md, evidence/ | G7 |
@@ -28,9 +28,35 @@ After G7 the project is in operation: reports, drift checks, restore tests and a
 | User stories and use cases | Operational scenarios, numbered UC-001 |
 | Data design | Solution architecture: environments, network, state and secrets |
 | Class diagram | Module design |
+| Entity diagram | None; the system diagrams below |
+| Sequence diagram for every use case | Only for a scenario whose steps must run in a strict order |
 | Method | Operation or resource, written `module.name`, such as `network.subnet` |
 | Skeleton | Modules with inputs and outputs and no resources; pipeline jobs that exit with "not implemented" |
 | Tests | Checks |
+
+## Diagrams
+
+Infrastructure is understood from pictures of the system, not from classes or calls. The templates hold a starter for each one, next to the tables it belongs to.
+
+| Diagram | Question it answers | Step and document |
+| --- | --- | --- |
+| Current system | What runs today? | 1, discovery.md |
+| Cloud and network | Where does everything run, and how does traffic reach it? | 4, architecture.md |
+| Platform | What runs on which cluster, server or container host? | 4, architecture.md |
+| Data and backups | Where is the data, and how is it copied? | 4, architecture.md |
+| Failover and recovery | What happens when the main part fails, in which order, and who decides? | 4, architecture.md |
+| Access and trust boundaries | Who and what can reach each part? | 5, security/measures.md |
+| Monitoring and alerts | How is a problem noticed, and who is told? | 6, monitoring.md |
+| Release pipeline | How does a change reach production, and how does it go back? | 7, module-design.md |
+| Module dependencies | Which module needs which? | 7, module-design.md |
+
+- **Draw what the project has.** A small project may need three of these. The others are marked "Not needed" with a reason the developer agreed to, so that nothing is forgotten by accident.
+- **Every title says what it is:** `Platform (proposed, 2026-01-31)`, `Platform (built, v1.0.0)` or `Current system (today, 2026-01-10)`. A plan is then never mistaken for what is running.
+- **The developer approves them** at G3 (architecture) and G4 (the rest). After that, a commit that changes the infrastructure updates its diagram too.
+- **Sequence diagrams are the exception.** Draw one when several parts must act in a strict order and a wrong order causes harm: switching to a second site, restoring a database, replacing a secret, moving data. For other scenarios the numbered steps are enough.
+- **No class or entity diagrams** for infrastructure, and no secret or real address in any drawing.
+
+The set follows the [C4 model](https://c4model.com/diagrams/deployment), which describes a running system with deployment diagrams and uses dynamic diagrams sparingly, and OWASP's [threat modelling advice](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html) to show trust boundaries and data flows.
 
 ## Choosing the platform
 
@@ -58,11 +84,11 @@ A check is named `test_<operation>__<case>`, which links it to its operation, or
 
 ## Project knowledge
 
-`tools/dio_knowledge.py` reads the DevOps documents and also reports a decision the developer has not made, a security measure without a check, an alert without an owner or runbook, and, once modules are designed, a requirement that nothing answers.
+`tools/dio_knowledge.py` reads the DevOps documents and also reports a decision the developer has not made, a security measure without a check, an alert without an owner or runbook, and, once modules are designed, a requirement that nothing answers or a scenario with a strict order and no sequence diagram. In a document you have started, it reports a diagram that is missing, still the template's example, or without today, proposed or built in its title.
 
 ## Files to copy
 
-Copy `templates/docs/` as `docs/`, then `templates/devops/docs/` over it, and delete the software-only `user-stories.md`, `use-cases.md`, `data-design.md` and `class-diagram.md`. Keep `security/asvs-map.md` only when the project exposes a web interface or API.
+Copy `templates/docs/` as `docs/`, then `templates/devops/docs/` over it, and delete the software-only `user-stories.md`, `use-cases.md`, `data-design.md`, `class-diagram.md` and `sequence/UC-000-template.md`. Keep `security/asvs-map.md` only when the project exposes a web interface or API.
 
 ## Software and infrastructure in one project
 

@@ -5,3 +5,9 @@
 Fills: pipeline.run, network.create, network.subnet, cluster.create
 Changes: none
 Passes: tests/UC-001_provision/
+===
+#3 [UC-002] Roll back a version
+
+Fills: pipeline.rollback
+Changes: none
+Passes: tests/UC-002_rollback/
