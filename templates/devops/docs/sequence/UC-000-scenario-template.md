@@ -1,6 +1,6 @@
 # UC-000: <name>
 
-Copy this file to `UC-<id>.md` for each scenario. A `participant` is a module this project builds. People, cloud APIs and other outside systems are `actor`, because they do not become modules.
+Optional. Copy this file to `UC-<id>.md` only for a scenario in which several parts must act in a strict order and a wrong order causes harm, such as switching to a second site, restoring a database or replacing a secret. For the others the numbered steps in `scenarios.md` are enough. A `participant` is a module this project builds. People, cloud APIs and other outside systems are `actor`, because they do not become modules.
 
 ```mermaid
 sequenceDiagram

@@ -2,6 +2,22 @@
 
 This repo follows its own rules: every commit is `#<N> [IDs] summary` and adds one entry here, newest first.
 
+## U-015 · 2026-12-26 · Commit #15
+
+**Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)
+
+**Why:** The developer found the DevOps template not good enough, and sent suggestions made while drawing a real DevOps project. The template had one example picture of four boxes and asked for a sequence diagram per scenario, so it led to drawings of calls between modules instead of drawings of the system.
+
+**Changed**
+- Templates: starters for nine diagrams, each next to the tables it belongs to: current system, cloud and network, platform, data and backups, failover and recovery, access and trust boundaries, monitoring and alerts, release pipeline, module dependencies. Each can be marked not needed with a reason the developer agreed to, and says in its title whether it shows today, a proposal or what is built.
+- Spec: devops.json asks for these diagrams in steps 1, 4, 5, 6 and 7. The developer approves them at G3 and G4, and a commit that changes what one shows updates it. Sequence diagrams are only for scenarios whose order is strict. A module may come from a diagram, decision, scenario, measure or monitoring; any other still needs the developer's justification.
+- Prompts: the DevOps and combined prompts have a section on diagrams, so the website and the Claude connector build it in. In a project with both, use cases keep their sequence diagrams.
+- Tools: dio_knowledge.py reports a system diagram that is missing, still the example or without its state, and a strict scenario without a sequence diagram. It no longer asks for one for every scenario, and links a resource to its scenario without one. Documents without the new headings get no new gaps.
+- Profiles: devops.md lists the diagrams and the question each answers. Fixed: its list of files to delete, and the one on the Templates page, left out the software example sequence/UC-000-template.md.
+- Handbook: SDLC.md §2, §17 and §18, for DevOps projects only. Standards: checked, no change needed; the diagrams are evidence in the documents already listed.
+- Release: v1.3.0, because v1.2.0 is already on main. A project on v1.2.0 can move without changing anything.
+- Tests: added 16 Python tests; the sample DevOps project now has diagrams and a scenario without a sequence diagram. 175 Python tests and 36 website and connector tests pass. Every template diagram was rendered with Mermaid 11, and the templates, profile, playbook and prompt pages were checked in headless Chromium at desktop and phone width.
+
 ## U-014 · 2026-12-25 · Commit #14
 
 **Use cases:** DESIGN · **Also:** none · **Gate:** none (on develop for review before main)

@@ -28,6 +28,7 @@ The application follows phases S1 to S10 and the infrastructure phases D1 to D10
 - One docs/requirements.md, docs/queries.md, docs/HISTORY.md and commit numbering for both. Each requirement is answered by the application, the infrastructure, or both.
 - Use cases (docs/use-cases.md) and scenarios (docs/scenarios.md) share one UC numbering; a number is never in both files.
 - docs/class-diagram.md is for the application and docs/module-design.md for the infrastructure. docs/data-design.md says what the application stores; docs/architecture.md says where it is kept, backed up and who may reach it.
+- Every use case has a sequence diagram; a scenario has one only when its order is strict. The infrastructure's system diagrams (cloud, platform, data, failover, access, monitoring, release pipeline) are in the documents of D1 and D4 to D7. Draw a thing once and link to it from the other part.
 - docs/traceability.md has both tables, one for methods and tests and one for resources and checks.
 - One foundation for both, in [INFRA] commits. Then two [DESIGN] skeleton commits: the application's classes and the empty modules.
 - In G6, first build the scenarios that provision the lowest environment and deploy to it. Then take use cases and the remaining scenarios one at a time, in the order the developer picks. Each commit and pull request serves one of them.
@@ -38,6 +39,8 @@ The application follows phases S1 to S10 and the infrastructure phases D1 to D10
 <software: Phases (in order, never skipped)>
 
 <devops: Phases (in order, never skipped)>
+
+<devops: Diagrams>
 
 <devops: Safety>
 

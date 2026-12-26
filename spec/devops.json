@@ -14,7 +14,7 @@
   "rules": {
     "always": [
       "Work design-first and check-first in the phase order; never skip a phase.",
-      "Give every artifact an ID and keep traceability both ways: REQ, Q, UC, ADR, sequence step, resource, check, commit, history entry.",
+      "Give every artifact an ID and keep traceability both ways: REQ, Q, UC, ADR, resource, check, commit, history entry.",
       "Keep docs/ in step with the infrastructure in every commit.",
       "Turn every ambiguity into a query (Q-xxx); never assume.",
       "Compare real options for every costly choice and let the developer choose.",
@@ -30,7 +30,7 @@
       "Change a check to make it pass.",
       "Edit an approved document without an approved change request.",
       "Reuse or renumber a commit number, update number or artifact ID.",
-      "Put secrets in the repository, a plan, a log or a prompt, or production data in checks.",
+      "Put secrets in the repository, a diagram, a plan, a log or a prompt, or production data in checks.",
       "Call the work certified; say it is aligned with the standards and has an evidence pack."
     ]
   },
@@ -49,7 +49,7 @@
     { "artifact": "Query", "format": "Q-001", "file": "docs/queries.md" },
     { "artifact": "Operational scenario", "format": "UC-001", "file": "docs/scenarios.md" },
     { "artifact": "Decision", "format": "ADR-001", "file": "docs/decisions.md" },
-    { "artifact": "Sequence diagram", "format": "UC-001.md", "file": "docs/sequence/" },
+    { "artifact": "Sequence diagram, only when the order is strict", "format": "UC-001.md", "file": "docs/sequence/" },
     { "artifact": "Change request", "format": "CR-001", "file": "docs/change-requests.md" },
     { "artifact": "Bug", "format": "BUG-001", "file": "docs/bugs.md" },
     { "artifact": "Incident", "format": "INC-001", "file": "docs/security/incidents.md" },
@@ -73,7 +73,7 @@
         "Record who has access today, the team's skills, the budget, deadlines, fixed choices, and the laws and client rules that apply.",
         "Record today's problems and what they cost.",
         "Write facts only. Read existing systems with read-only access, change nothing, and copy no secret into a document. Turn every unclear point into a query.",
-        "Do not propose a platform or tool yet."
+        "Draw the current system in docs/discovery.md: what runs where today and how the parts talk to each other, titled 'Current system (today, <date>)'. If nothing exists yet, mark the diagram not needed. Do not propose a platform or tool yet."
       ],
       "outputs": [
         { "file": "docs/discovery.md", "template": "templates/devops/docs/discovery.md" },
@@ -87,7 +87,7 @@
       ],
       "exit_criteria": [
         "Every workload has an owner, a criticality and its dependencies.",
-        "Limits, access and today's costs are recorded.",
+        "Limits, access and today's costs are recorded, and the current system is drawn.",
         "Open queries are listed."
       ],
       "gate": null
@@ -140,7 +140,8 @@
         "Write each scenario as UC-xxx: who needs it and why, the REQ IDs it covers, what must be true before, trigger, time limit, numbered main flow, alternate flows A1..., error flows E1..., and the state afterwards.",
         "Consider at least: provision an environment, deploy, roll back, scale, rotate a secret, give and remove access, patch and upgrade, restore a backup, lose a server or zone, handle an alert, produce a report, remove an environment. Leave out one only when no REQ needs it.",
         "Describe behaviour, not tools.",
-        "For every error flow say how it is noticed and how it is recovered."
+        "For every error flow say how it is noticed and how it is recovered.",
+        "Say whether the order of the steps is strict: yes, with the harm a wrong order causes, or no. Only strict ones get a sequence diagram in phase 7."
       ],
       "outputs": [
         { "file": "docs/scenarios.md", "template": "templates/devops/docs/scenarios.md" }
@@ -170,8 +171,8 @@
         "For each, compare two or three real options against the REQs, with cost, risks, the team's skills and what is hard to undo. For the platform consider a local machine, Docker Compose on a server, managed containers or serverless, managed Kubernetes and self-hosted Kubernetes. Start from the simplest that meets the REQs and move up only for a stated reason.",
         "Look up each proposed tool: it is still maintained, its licence fits, and its current version is supported.",
         "Recommend one option and ask the developer to choose. Fill in 'Chosen by' and 'Reason' only from the developer's own words. A preference given before this step is still compared, then confirmed.",
-        "Draw the chosen architecture. List the environments with purpose, difference from production, who may change them and monthly cost.",
-        "List the network paths, the state and secrets with classification, access and backup, and what happens when each part fails."
+        "Draw the chosen architecture in docs/architecture.md, one diagram for each question: Cloud and network (where everything runs and how traffic reaches it), Platform (what runs where), Data and backups (where the data is and how it is copied), Failover and recovery (the trigger, who decides, the order of steps, the time limit, the way back, and how only one place accepts writes). A part the project does not have is marked 'Not needed' with a reason the developer agreed to, never left out silently.",
+        "List the environments with purpose, difference from production, who may change them and monthly cost; then the network paths, the state and secrets with classification, access and backup, and what happens when each part fails. The tables and the diagrams use the same names."
       ],
       "outputs": [
         { "file": "docs/decisions.md", "template": "templates/devops/docs/decisions.md" },
@@ -185,7 +186,7 @@
       ],
       "exit_criteria": [
         "Every decision has real options, the developer's choice and the reason.",
-        "Every environment, network path, state store and secret is listed.",
+        "Every environment, network path, state store and secret is listed, and each architecture diagram is drawn or marked not needed with a reason.",
         "The architecture meets the availability, recovery and cost REQs, or the shortfall is a risk the developer accepted."
       ],
       "gate": "G3"
@@ -200,7 +201,7 @@
         "Security REQs"
       ],
       "steps": [
-        "Write a STRIDE threat model for every scenario that touches access, secrets, sensitive data or the internet.",
+        "Draw Access and trust boundaries in docs/security/measures.md: the zones, what may cross each boundary, and how people, pipelines and secrets reach each part. Then write a STRIDE threat model for every scenario that touches access, secrets, sensitive data or the internet, starting from the arrows that cross a boundary.",
         "Name the hardening guide of the chosen platform and use its current version.",
         "Write the measures: least-privilege access for people and pipelines, a secret store with rotation, network paths denied unless listed, encryption in transit and at rest, workload hardening, scanned and pinned images and dependencies, protected audit logs, backups kept apart from what they protect, and patching.",
         "Give every measure the threat or REQ it answers, the module that carries it, and the check that proves it.",
@@ -218,7 +219,7 @@
         { "standard": "SOC2", "control": "CC6.1-CC6.8", "apply": "Access and boundary measures are listed with their evidence." }
       ],
       "exit_criteria": [
-        "Every scenario that needs a threat model has one.",
+        "The access and trust boundaries are drawn, and every scenario that needs a threat model has one.",
         "Every Security REQ has a measure, and every measure a check."
       ],
       "gate": null
@@ -236,7 +237,7 @@
         "List the metrics, logs, traces and audit logs, where each is kept, for how long and who may read it. Keep secrets and personal data out of logs.",
         "Define the alerts. Page a person only when a target is seriously at risk; make slower problems tickets. Give each an owner and a runbook name.",
         "Record the monitoring tools as a decision (ADR-xxx), compared and chosen as in phase 4. Decide how a failure of the monitoring itself is noticed.",
-        "Design one dashboard per reader and question: operators, developers.",
+        "Design one dashboard per reader and question: operators, developers. Draw Monitoring and alerts in docs/monitoring.md: signals, where they are kept, alerts, dashboards and who is told.",
         "Plan the reports with the people who read them, for example monthly availability, incidents, cost and open risks for management or the client, and access, change, restore and scan records for an auditor."
       ],
       "outputs": [
@@ -251,7 +252,7 @@
       ],
       "exit_criteria": [
         "Every availability or performance REQ has a target.",
-        "Every alert has an owner and a runbook name.",
+        "Every alert has an owner and a runbook name, and the way from signal to reader is drawn.",
         "Every report has a reader who asked for it and a schedule."
       ],
       "gate": null
@@ -260,18 +261,18 @@
       "id": "P7",
       "order": 7,
       "name": "Detailed design",
-      "goal": "Modules, and how each scenario runs through them, taken from the scenarios and the architecture.",
+      "goal": "Modules, the release pipeline and the order of critical steps, taken from the scenarios and the architecture.",
       "inputs": [
         "Approved scenarios and architecture",
         "Security measures",
         "Monitoring design"
       ],
       "steps": [
-        "Draw docs/sequence/UC-xxx.md for each scenario in Mermaid sequenceDiagram: main flow first, an alt or opt block per alternate and error flow labelled with its flow ID. Draw a module this project builds as a participant; draw people, cloud APIs and other outside systems as an actor.",
-        "Take the modules from the participants into docs/module-design.md. Add those the sequences do not show, from a decision, a security measure, monitoring or any other reason; for each, ask the developer for a short justification and never fill it in on your own.",
-        "Take the dependencies from the values passed between modules, then draw the diagram.",
+        "Draw a sequence diagram only for a scenario marked 'Strict order: yes': several parts must act in a fixed order and a wrong order causes harm, such as switching to a second site, restoring a database, replacing a secret or moving data. Use Mermaid sequenceDiagram in docs/sequence/UC-xxx.md: main flow first, an alt or opt block per alternate and error flow labelled with its flow ID. A module this project builds is a participant; people, cloud APIs and other outside systems are actors. For the other scenarios the numbered steps in docs/scenarios.md are enough.",
+        "Take the modules into docs/module-design.md from the diagrams, decisions, scenarios, security measures and monitoring, and name the source of each. For a module with any other source, ask the developer for a short justification and never fill it in on your own.",
+        "Take the dependencies from the values passed between modules, then draw Module dependencies and Release pipeline: from a change in the repository through build, scans, environments and approval to production, and the way back.",
         "Give each module its inputs, outputs and what differs per environment. No secret is a plain input or output.",
-        "List each operation and resource as module.name with the sequence step or operation it comes from. Remove those with no source.",
+        "List each operation and resource as module.name with the scenario step, sequence step, diagram or operation it comes from. Remove those with no source. Do not draw class or entity diagrams for infrastructure.",
         "Fill docs/traceability.md from REQ to resource."
       ],
       "outputs": [
@@ -284,8 +285,8 @@
         { "standard": "SSDF", "control": "PW.2 Review the design", "apply": "The developer reviews security, monitoring and modules together at G4." }
       ],
       "exit_criteria": [
-        "Every flow of every scenario has a branch in its sequence diagram.",
-        "Every module, dependency, operation and resource names its source.",
+        "Every scenario says whether its order is strict; each strict one has a sequence diagram with a branch for every flow.",
+        "Every module, dependency, operation and resource names its source, and the module dependencies and release pipeline are drawn.",
         "Every security measure and alert has a module that carries it.",
         "The traceability matrix has no blank cell up to Resources."
       ],
@@ -335,7 +336,7 @@
       "goal": "One scenario working in the lowest environment, with its security and monitoring, before the next one starts.",
       "inputs": [
         "Approved checks",
-        "Sequence diagrams"
+        "Approved architecture and module design"
       ],
       "steps": [
         "Start with provisioning the lowest environment, then deploying, then rolling back, then the rest. Create branch uc/UC-xxx-short-name.",
@@ -345,7 +346,7 @@
         "Run the scenario's checks until they pass, then the full suite. Apply a second time and confirm that nothing changes.",
         "If a check seems wrong, stop and raise a bug or change request; never edit it to pass. If the design proves wrong, stop and raise a change request.",
         "Write the runbooks the scenario needs.",
-        "Scan code, images, dependencies and secrets. Commit by the update method with the 'Fills:', 'Changes:' and 'Passes:' lines, and open one pull request per scenario with the plan in its description, secrets removed."
+        "Scan code, images, dependencies and secrets. When the change alters what a diagram shows, update that diagram in the same commit, and change its title from proposed to built once it is applied. Commit by the update method with the 'Fills:', 'Changes:' and 'Passes:' lines, and open one pull request per scenario with the plan in its description, secrets removed."
       ],
       "outputs": [
         { "file": "infrastructure code", "template": null },
@@ -362,7 +363,7 @@
         "The scenario's checks and the full suite pass, and applying again changes nothing.",
         "The plan destroyed nothing the developer had not agreed to.",
         "No open critical or high scan finding outside the risk register.",
-        "docs/, runbooks and traceability.md match the code."
+        "docs/, its diagrams, runbooks and traceability.md match the code."
       ],
       "gate": "G6"
     },
@@ -431,6 +432,7 @@
       "approver": "developer",
       "checks": [
         "You chose the platform, hosting, environments and tools yourself, and the reasons are recorded",
+        "You approved each architecture diagram, or the reason it is not needed",
         "Cost and accepted downsides are clear"
       ]
     },
@@ -439,9 +441,9 @@
       "after": "P7",
       "approver": "developer",
       "checks": [
-        "Security measures, monitoring, sequence diagrams and modules agree",
+        "Security measures, monitoring, modules and diagrams agree; each diagram is drawn or marked not needed with your reason",
         "Every measure has a check and every alert an owner and runbook",
-        "Every module not from a sequence diagram has the developer's justification",
+        "Every module names its source, or has your justification",
         "Design freeze: later changes need a change request"
       ]
     },
@@ -463,7 +465,7 @@
         "The scenario's checks and the full suite pass",
         "The plan was agreed before it was applied",
         "Scans clean or risks recorded",
-        "Docs and runbooks match the code",
+        "Docs, diagrams and runbooks match the code",
         "Pull request reviewed"
       ]
     },
@@ -513,7 +515,7 @@
       "steps": [
         "Record CR-xxx in docs/change-requests.md with type, impact on every REQ, scenario, decision, module, measure, alert and check, and risk, including cost, downtime and how to go back. Start the impact from python tools/dio_knowledge.py impact <ID> and add what the links do not show.",
         "Wait for the developer to approve, reject or defer.",
-        "If approved, walk down from the highest affected artifact: REQ, scenario, decision and architecture, security, monitoring, sequence, module design.",
+        "If approved, walk down from the highest affected artifact: REQ, scenario, decision and architecture, security, monitoring, sequence where there is one, module design; with the diagrams each one contains.",
         "Change checks first and see them fail; get them approved.",
         "Update the infrastructure until all checks pass; commit with the scenario and CR IDs."
       ],
@@ -537,7 +539,7 @@
     "rules": [
       "Ask for each gate once, when both parts are ready for it.",
       "Requirements, queries, history, commit numbers and UC numbers are shared; a UC number is never in both use-cases.md and scenarios.md.",
-      "docs/class-diagram.md is for the application and docs/module-design.md for the infrastructure; docs/traceability.md has both tables.",
+      "docs/class-diagram.md is for the application and docs/module-design.md for the infrastructure; docs/traceability.md has both tables. Every use case has a sequence diagram; a scenario only when its order is strict. Draw a thing once and link to it from the other part.",
       "One foundation for both in INFRA commits, then two DESIGN skeleton commits: the application's classes and the empty modules.",
       "At G6 first build the scenarios that provision the lowest environment and deploy to it, then use cases and the remaining scenarios one at a time.",
       "A change that touches both parts is one change request that lists both."

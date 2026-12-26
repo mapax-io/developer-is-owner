@@ -1,5 +1,27 @@
 # Monitoring and reporting
 
+## Diagram: Monitoring and alerts
+
+How a problem is noticed and who is told: signals, where they are kept, alerts, dashboards and readers.
+
+```mermaid
+---
+title: Example, replace with "Monitoring and alerts (proposed, date)"
+---
+flowchart LR
+  app[Application] -->|metrics| metrics[(Metrics store)]
+  platform[Platform] -->|metrics| metrics
+  app -->|logs| logs[(Log store)]
+  metrics --> alerts{Alert rules}
+  alerts -->|page| oncall([On-call person])
+  alerts -->|ticket| team([Team])
+  metrics --> board[Dashboards] --> operators([Operators, developers])
+  metrics --> report[Monthly report] --> management([Management])
+  outside[Outside check] -->|monitoring is silent| oncall
+```
+
+**Not needed:** <reason the developer agreed to, if this project has no such part; then delete the drawing. Otherwise delete this line>
+
 ## Targets
 
 What users notice, usually availability and latency first.

@@ -1,6 +1,6 @@
 # Developer is Owner: SDLC handbook
 
-**Version:** v1.2.0 · U-014 · 2026-12-25
+**Version:** v1.3.0 · U-015 · 2026-12-26
 
 The first number is the release, the U-number is the exact update. [RELEASES.md](RELEASES.md) says what each release contains and when the number goes up. A project names the DIO version it follows in its assistant instructions. It moves to a newer one by the update method (§13), and through a change request (§14) when the major number goes up.
 
@@ -44,15 +44,17 @@ An infrastructure, platform or operations project follows ten steps of its own. 
 | 1. Discovery | What exists today and what limits us | |
 | 2. Requirements | Numbered needs, including security, recovery, cost and reporting | G1 |
 | 3. Operational scenarios | What people must be able to do, numbered UC-001; they replace stories and use cases | G2 |
-| 4. Solution architecture | Platform, hosting, environments and tools, each a decision (ADR-001) the developer chose from real options | G3 |
+| 4. Solution architecture | Platform, hosting, environments and tools, each a decision (ADR-001) the developer chose from real options, and the architecture drawn | G3 |
 | 5. Security design | Threat models, and measures with the check that proves each | |
 | 6. Monitoring and reporting design | Targets, alerts with owner and runbook, dashboards, reports | |
-| 7. Detailed design | Sequence diagrams and module design; steps 5 to 7 are approved together | G4, design freeze |
+| 7. Detailed design | Modules and release pipeline, and a sequence diagram only where a wrong order causes harm; steps 5 to 7 are approved together | G4, design freeze |
 | 8. Foundation and failing checks | Pipeline, empty modules, failing checks | G5 |
 | 9. Implement by scenario | One scenario at a time; the developer agrees to each plan before it is applied | G6 |
 | 10. Readiness and production | Proven rollback, restore and alerts, then production; after that, operation | G7 |
 
-[profiles/devops.md](profiles/devops.md) explains the steps, [spec/devops-steps.md](spec/devops-steps.md) gives each one in full, and [templates/project-instructions-devops.md](templates/project-instructions-devops.md) is the assistant's prompt.
+System diagrams take the place of entity and class diagrams: current system, cloud and network, platform, data and backups, failover, access, monitoring, release pipeline and module dependencies. Each is drawn, or marked not needed with a reason the developer agreed to. Its title says whether it shows today, a proposal or what is built.
+
+[profiles/devops.md](profiles/devops.md) explains the steps and diagrams, [spec/devops-steps.md](spec/devops-steps.md) gives each one in full, and [templates/project-instructions-devops.md](templates/project-instructions-devops.md) is the assistant's prompt.
 
 A project that builds both an application and its infrastructure uses the software phases and these steps together: one set of documents, one numbering, and each gate approved once for both. Its prompt is [templates/project-instructions-combined.md](templates/project-instructions-combined.md).
 
@@ -390,7 +392,7 @@ docs/
 .dio/                   generated project knowledge, ignored by git (§18)
 ```
 
-A DevOps project has `discovery.md`, `scenarios.md`, `decisions.md` (ADR-xxx), `architecture.md`, `monitoring.md`, `module-design.md`, `runbooks.md` and `security/measures.md` in place of `user-stories.md`, `use-cases.md`, `data-design.md` and `class-diagram.md`. Their templates are in [templates/devops/docs/](templates/devops/docs/). A project with both keeps all of them.
+A DevOps project has `discovery.md`, `scenarios.md`, `decisions.md` (ADR-xxx), `architecture.md`, `monitoring.md`, `module-design.md`, `runbooks.md` and `security/measures.md` in place of `user-stories.md`, `use-cases.md`, `data-design.md` and `class-diagram.md`, and `sequence/` only for scenarios whose order is strict. Their templates are in [templates/devops/docs/](templates/devops/docs/). A project with both keeps all of them.
 
 **Traceability matrix** (`docs/traceability.md`), updated in every commit that changes a link. A blank cell is a gap to close before the next gate.
 
@@ -419,7 +421,7 @@ Everything in a DIO project is already connected by its IDs, tables and commit m
 - **Gaps are a warning.** Each gap is closed, or named to the developer when asking for the gate. A project that wants gaps to block a merge adds `--strict` in CI.
 - **Later phases are not gaps.** An artifact is reported as missing only once its phase has begun.
 - **The tool does not guess.** A table row it cannot read, or a test name that fits two methods, is reported as a gap with its file and line.
-- **DevOps projects.** Modules and their resources take the place of classes and methods. A decision the developer has not made, a security measure without a check, an alert without an owner or runbook, and a requirement that nothing answers are gaps too.
+- **DevOps projects.** Modules and their resources take the place of classes and methods. A decision the developer has not made, a security measure without a check, an alert without an owner or runbook, a requirement that nothing answers, a system diagram that is missing, still an example or without its state, and a scenario with a strict order but no sequence diagram are gaps too.
 - **An impact list is a start, not the analysis.** It shows recorded links only; the AI and the developer add what the links cannot show.
 - **Mind maps and flashcards repeat approved facts.** They are generated, never written by the AI, so they need no approval of their own. A card whose fact has changed is asked again.
 - **Sketchnotes are drawn, so they are approved.** See below.
